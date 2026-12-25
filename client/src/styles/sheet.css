@@ -19,6 +19,28 @@ dialog.detail-sheet:not([open]) {
   display: none;
 }
 
+dialog.detail-sheet[open] {
+  animation: sheet-slide-in 200ms ease-out;
+}
+
+@keyframes sheet-slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  dialog.detail-sheet {
+    width: 100vw;
+    border-left: 0;
+  }
+}
+
 dialog.detail-sheet::backdrop {
   background: rgba(11, 11, 12, 0.38);
 }

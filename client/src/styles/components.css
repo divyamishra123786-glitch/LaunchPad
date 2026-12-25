@@ -425,3 +425,123 @@ dialog.modal-dialog::backdrop {
   font-size: 17px;
   font-weight: 700;
 }
+
+/* Motion polish */
+.toast {
+  animation: toast-slide-in 180ms ease-out;
+}
+
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive layouts down to 320px */
+@media (max-width: 860px) {
+  .topbar {
+    grid-template-columns: auto 1fr auto;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .topbar-nav,
+  .topbar-center {
+    display: none;
+  }
+
+  .mobile-quickadd-btn {
+    display: inline-flex;
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--bg);
+    border-top: 1px solid var(--rule-main);
+  }
+
+  .mobile-nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+    border-top: 2px solid transparent;
+  }
+
+  .mobile-nav-link.active {
+    color: var(--ink);
+    border-top-color: var(--signal);
+  }
+
+  .main-content {
+    padding-bottom: 56px;
+  }
+
+  .toast-region {
+    bottom: 64px;
+    right: 12px;
+  }
+
+  .form-grid-2,
+  .form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  /* Stacked table rows on phones */
+  .apps-table thead {
+    display: none;
+  }
+
+  .apps-table,
+  .apps-table tbody,
+  .apps-table tr,
+  .apps-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .apps-table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule-main);
+  }
+
+  .apps-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 4px 0;
+    border-bottom: 0;
+  }
+
+  .apps-table td::before {
+    content: attr(data-label);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .funnel-bar,
+  dialog.detail-sheet[open] {
+    animation: none !important;
+    transition: none !important;
+  }
+}
