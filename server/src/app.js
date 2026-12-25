@@ -1,4 +1,6 @@
 const express = require('express');
+const path = require('node:path');
+const fs = require('node:fs');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const mongoose = require('mongoose');
@@ -21,7 +23,20 @@ function createApp(options = {}) {
       : parseTrustProxy(process.env.TRUST_PROXY);
   app.set('trust proxy', trustProxy);
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+          imgSrc: ["'self'", 'data:'],
+          connectSrc: ["'self'"],
+        },
+      },
+    })
+  );
   app.use(express.json({ limit: '10kb' }));
   app.use(cookieParser());
 
@@ -39,6 +54,20 @@ function createApp(options = {}) {
   app.use('/api/auth', authRoutes);
   app.use('/api', accountRoutes);
   app.use('/api/applications', applicationRoutes);
+
+  if (process.env.NODE_ENV === 'production') {
+    const clientDistDir = path.resolve(__dirname, '../../client/dist');
+    const indexHtmlPath = path.join(clientDistDir, 'index.html');
+    if (fs.existsSync(clientDistDir) && fs.existsSync(indexHtmlPath)) {
+      app.use(express.static(clientDistDir));
+      app.get('*', (req, res, next) => {
+        if (req.path.startsWith('/api')) {
+          return next();
+        }
+        return res.sendFile(indexHtmlPath);
+      });
+    }
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);
