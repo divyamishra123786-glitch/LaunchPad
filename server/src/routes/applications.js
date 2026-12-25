@@ -4,6 +4,7 @@ const AppError = require('../utils/AppError');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { escapeRegex } = require('../utils/regex');
+const { computeApplicationStats } = require('../utils/stats');
 const { idParamSchema, contactParamSchema } = require('../schemas/common');
 const {
   createApplicationSchema,
@@ -176,6 +177,16 @@ router.get('/upcoming', validate({ query: upcomingQuerySchema }), async (req, re
     items.sort((a, b) => a.daysLeft - b.daysLeft);
 
     res.status(200).json({ days, items });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.get('/stats', async (req, res, next) => {
+  try {
+    const applications = await Application.find({ userId: req.user._id }).lean();
+    const stats = computeApplicationStats(applications);
+    res.status(200).json(stats);
   } catch (err) {
     return next(err);
   }
