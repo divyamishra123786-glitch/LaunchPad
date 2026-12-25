@@ -176,6 +176,12 @@ const statusChangeSchema = z
   })
   .strict();
 
+const upcomingQuerySchema = z
+  .object({
+    days: z.coerce.number().int().min(1).max(365).default(14),
+  })
+  .strict();
+
 module.exports = {
   httpUrlSchema,
   dateInputSchema,
@@ -185,4 +191,5 @@ module.exports = {
   updateApplicationSchema,
   listApplicationsQuerySchema,
   statusChangeSchema,
+  upcomingQuerySchema,
 };

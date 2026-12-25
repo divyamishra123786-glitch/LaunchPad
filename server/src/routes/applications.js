@@ -11,6 +11,7 @@ const {
   listApplicationsQuerySchema,
   statusChangeSchema,
   contactCreateSchema,
+  upcomingQuerySchema,
 } = require('../schemas/application');
 
 const router = express.Router();
@@ -114,6 +115,67 @@ router.post('/', validate({ body: createApplicationSchema }), async (req, res, n
 
     const application = await Application.create(payload);
     res.status(201).json({ application: application.toJSON() });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.get('/upcoming', validate({ query: upcomingQuerySchema }), async (req, res, next) => {
+  try {
+    const { days } = req.query;
+    const msPerDay = 24 * 60 * 60 * 1000;
+    const now = new Date();
+    const nowMs = now.getTime();
+    const horizon = new Date(nowMs + days * msPerDay);
+
+    const apps = await Application.find({
+      userId: req.user._id,
+      $or: [
+        { deadline: { $gte: now, $lte: horizon } },
+        { nextFollowUpAt: { $lte: horizon } },
+      ],
+    });
+
+    const items = [];
+    for (const appDoc of apps) {
+      const appJson = appDoc.toJSON();
+
+      if (appDoc.deadline) {
+        const deadlineMs = appDoc.deadline.getTime();
+        if (deadlineMs >= nowMs && deadlineMs <= horizon.getTime()) {
+          const daysLeft = Math.ceil((deadlineMs - nowMs) / msPerDay);
+          items.push({
+            application: appJson,
+            reason: 'deadline',
+            dueAt: appDoc.deadline.toISOString(),
+            daysLeft,
+            overdue: false,
+          });
+        }
+      }
+
+      if (appDoc.nextFollowUpAt) {
+        const followUpMs = appDoc.nextFollowUpAt.getTime();
+        if (followUpMs <= horizon.getTime()) {
+          const diff = followUpMs - nowMs;
+          const overdue = diff < 0;
+          const daysLeft = overdue
+            ? Math.floor(diff / msPerDay)
+            : Math.ceil(diff / msPerDay);
+          items.push({
+            application: appJson,
+            reason: 'follow-up',
+            dueAt: appDoc.nextFollowUpAt.toISOString(),
+            daysLeft,
+            overdue,
+          });
+        }
+      }
+    }
+
+    items.sort((a, b) => a.daysLeft - b.daysLeft);
+
+    res.status(200).json({ days, items });
   } catch (err) {
     return next(err);
   }
