@@ -220,3 +220,58 @@ dialog.modal-dialog::backdrop {
 .mobile-quickadd-btn {
   display: none;
 }
+
+/* Quick add bar */
+.quickadd-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+}
+
+.quickadd-form {
+  width: 100%;
+}
+
+.quickadd-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  background: var(--bg);
+  border: 1px solid var(--rule-inner);
+  border-radius: var(--radius);
+}
+
+.quickadd-input:focus {
+  border-color: var(--ink);
+}
+
+.quickadd-preview {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 45;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--rule-main);
+  border-radius: var(--radius);
+  font-size: 12px;
+}
+
+.quickadd-parsed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.quickadd-hint {
+  margin-left: auto;
+  color: var(--ink-secondary);
+}
+
+.quickadd-error {
+  color: var(--signal-text);
+  font-weight: 500;
+}

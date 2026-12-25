@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider, useToast } from './context/ToastContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import TopBar from './components/TopBar';
+import QuickAdd from './components/QuickAdd';
 import Toasts from './components/Toasts';
 import ShortcutsDialog from './components/ShortcutsDialog';
 import StatusNoteDialog from './components/StatusNoteDialog';
@@ -45,6 +46,19 @@ function AuthenticatedWorkspace() {
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [pendingNoteMove, setPendingNoteMove] = useState(null);
+  const [mobileQuickAddOpen, setMobileQuickAddOpen] = useState(false);
+  const quickAddRef = useRef(null);
+
+  const handleQuickCreate = useCallback(
+    async (payload) => {
+      const res = await appsApi.createApplication(payload);
+      if (res?.application) {
+        upsertLocal(res.application);
+        addToast({ message: `Added ${res.application.company} to Wishlist` });
+      }
+    },
+    [upsertLocal, addToast]
+  );
 
   const executeMoveStatus = useCallback(
     async (application, targetStatus, note = '') => {
@@ -119,6 +133,8 @@ function AuthenticatedWorkspace() {
 
   const hotkeyHandlers = useMemo(
     () => ({
+      '/': () => quickAddRef.current?.focus(),
+      n: () => quickAddRef.current?.focus(),
       b: () => navigate('/'),
       l: () => navigate('/list'),
       d: () => navigate('/dashboard'),
@@ -132,8 +148,10 @@ function AuthenticatedWorkspace() {
   return (
     <div className="app-shell">
       <TopBar
+        quickAddSlot={<QuickAdd inputRef={quickAddRef} onCreate={handleQuickCreate} />}
         onOpenAddModal={() => {}}
         onOpenShortcuts={() => setShortcutsOpen(true)}
+        onOpenMobileQuickAdd={() => setMobileQuickAddOpen(true)}
       />
       <main className="main-content">
         <Routes>
@@ -171,6 +189,31 @@ function AuthenticatedWorkspace() {
         }}
       />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      {mobileQuickAddOpen && (
+        <dialog
+          open
+          className="modal-dialog mobile-quickadd-sheet"
+          aria-label="Quick add application"
+        >
+          <div className="modal-header">
+            <h2 className="modal-title">Quick add</h2>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setMobileQuickAddOpen(false)}
+            >
+              Close
+            </button>
+          </div>
+          <div className="modal-body" style={{ minHeight: '140px' }}>
+            <QuickAdd
+              autoFocus
+              onCreate={handleQuickCreate}
+              onCreated={() => setMobileQuickAddOpen(false)}
+            />
+          </div>
+        </dialog>
+      )}
       <Toasts />
     </div>
   );
