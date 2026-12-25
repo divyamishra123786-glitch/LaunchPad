@@ -10,6 +10,8 @@ import ApplicationForm from './components/ApplicationForm';
 import DetailSheet from './components/DetailSheet';
 import SheetTimelineTab from './components/SheetTimelineTab';
 import SheetContactsTab from './components/SheetContactsTab';
+import FunnelChart from './components/FunnelChart';
+import WeeklyChart from './components/WeeklyChart';
 import Toasts from './components/Toasts';
 import ShortcutsDialog from './components/ShortcutsDialog';
 import StatusNoteDialog from './components/StatusNoteDialog';
@@ -240,6 +242,12 @@ function AuthenticatedWorkspace() {
                 onOpenCard={(app) => setSelectedAppId(app._id)}
                 onOpenAddModal={() => setAddModalOpen(true)}
                 refreshSignal={applications.length}
+                chartsSlot={(stats) => (
+                  <div style={{ display: 'grid', gap: '28px' }}>
+                    <FunnelChart funnel={stats.funnel} />
+                    <WeeklyChart createdPerWeek={stats.createdPerWeek} />
+                  </div>
+                )}
               />
             }
           />
