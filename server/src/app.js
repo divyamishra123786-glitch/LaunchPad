@@ -6,6 +6,7 @@ const { parseTrustProxy } = require('./config');
 const { csrfProtection } = require('./middleware/csrf');
 const { notFoundHandler, errorHandler } = require('./middleware/errors');
 const authRoutes = require('./routes/auth');
+const accountRoutes = require('./routes/account');
 const applicationRoutes = require('./routes/applications');
 
 /**
@@ -36,6 +37,7 @@ function createApp(options = {}) {
 
   app.use('/api', csrfProtection);
   app.use('/api/auth', authRoutes);
+  app.use('/api', accountRoutes);
   app.use('/api/applications', applicationRoutes);
 
   app.use(notFoundHandler);
