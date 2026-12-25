@@ -5,8 +5,12 @@
   "main": "server/src/server.js",
   "scripts": {
     "dev": "node --watch server/src/server.js",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client install && npm --prefix client run build",
     "start": "node server/src/server.js",
     "test": "node --test server/tests/*.test.js",
+    "test:client": "npm --prefix client test",
+    "test:all": "npm test && npm --prefix client test",
     "seed": "node server/scripts/seed.js"
   },
   "keywords": [
