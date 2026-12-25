@@ -6,6 +6,7 @@ import { ToastProvider, useToast } from './context/ToastContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import TopBar from './components/TopBar';
 import QuickAdd from './components/QuickAdd';
+import ApplicationForm from './components/ApplicationForm';
 import Toasts from './components/Toasts';
 import ShortcutsDialog from './components/ShortcutsDialog';
 import StatusNoteDialog from './components/StatusNoteDialog';
@@ -45,6 +46,7 @@ function AuthenticatedWorkspace() {
   } = useApplications();
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [addModalOpen, setAddModalOpen] = useState(false);
   const [pendingNoteMove, setPendingNoteMove] = useState(null);
   const [mobileQuickAddOpen, setMobileQuickAddOpen] = useState(false);
   const quickAddRef = useRef(null);
@@ -149,7 +151,7 @@ function AuthenticatedWorkspace() {
     <div className="app-shell">
       <TopBar
         quickAddSlot={<QuickAdd inputRef={quickAddRef} onCreate={handleQuickCreate} />}
-        onOpenAddModal={() => {}}
+        onOpenAddModal={() => setAddModalOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onOpenMobileQuickAdd={() => setMobileQuickAddOpen(true)}
       />
@@ -165,7 +167,7 @@ function AuthenticatedWorkspace() {
                 onRetry={() => refresh()}
                 onOpenCard={() => {}}
                 onMoveStatus={handleMoveStatus}
-                onOpenAddModal={() => {}}
+                onOpenAddModal={() => setAddModalOpen(true)}
                 announcement={announcement}
               />
             }
@@ -187,6 +189,11 @@ function AuthenticatedWorkspace() {
             executeMoveStatus(move.application, move.targetStatus, note);
           }
         }}
+      />
+      <ApplicationForm
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        onCreate={handleQuickCreate}
       />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       {mobileQuickAddOpen && (
