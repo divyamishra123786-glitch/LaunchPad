@@ -1,7 +1,8 @@
 const express = require('express');
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
-const { signAuthToken, setAuthCookie } = require('../utils/cookies');
+const { requireAuth } = require('../middleware/auth');
+const { signAuthToken, setAuthCookie, clearAuthCookie } = require('../utils/cookies');
 
 const router = express.Router();
 
@@ -86,6 +87,15 @@ router.post('/login', async (req, res, next) => {
   } catch (err) {
     return next(err);
   }
+});
+
+router.post('/logout', (req, res) => {
+  clearAuthCookie(res);
+  res.status(200).json({ message: 'Logged out' });
+});
+
+router.get('/me', requireAuth, (req, res) => {
+  res.status(200).json({ user: req.user.toJSON() });
 });
 
 module.exports = router;
