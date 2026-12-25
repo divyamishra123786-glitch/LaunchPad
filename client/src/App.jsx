@@ -23,6 +23,7 @@ import {
 } from './lib/boardLogic';
 import * as appsApi from './api/applications';
 import Board from './pages/Board';
+import List from './pages/List';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import NotFound from './pages/NotFound';
@@ -222,7 +223,15 @@ function AuthenticatedWorkspace() {
               />
             }
           />
-          <Route path="/list" element={<PlaceholderPage title="List" />} />
+          <Route
+            path="/list"
+            element={
+              <List
+                onOpenCard={(app) => setSelectedAppId(app._id)}
+                refreshSignal={applications.length}
+              />
+            }
+          />
           <Route path="/dashboard" element={<PlaceholderPage title="Dashboard" />} />
           <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
           <Route path="*" element={<NotFound />} />
