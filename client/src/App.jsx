@@ -24,6 +24,7 @@ import {
 import * as appsApi from './api/applications';
 import Board from './pages/Board';
 import List from './pages/List';
+import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import NotFound from './pages/NotFound';
@@ -232,7 +233,16 @@ function AuthenticatedWorkspace() {
               />
             }
           />
-          <Route path="/dashboard" element={<PlaceholderPage title="Dashboard" />} />
+          <Route
+            path="/dashboard"
+            element={
+              <Dashboard
+                onOpenCard={(app) => setSelectedAppId(app._id)}
+                onOpenAddModal={() => setAddModalOpen(true)}
+                refreshSignal={applications.length}
+              />
+            }
+          />
           <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

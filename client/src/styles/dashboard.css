@@ -1,0 +1,135 @@
+/* Dashboard: Swiss utility layout with huge numerals and thin rules */
+
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--rule-main);
+  border-bottom: 1px solid var(--rule-main);
+  margin-bottom: 28px;
+}
+
+.stat-cell {
+  padding: 20px 16px;
+  border-right: 1px solid var(--rule-inner);
+}
+
+.stat-cell:last-child {
+  border-right: 0;
+}
+
+.stat-numeral {
+  font-family: var(--font-mono);
+  font-size: clamp(56px, 9vw, 128px);
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.stat-label {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+
+.dash-section {
+  border-top: 1px solid var(--rule-main);
+  padding-top: 16px;
+}
+
+.dash-section-title {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.today-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.today-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--rule-inner);
+  background: transparent;
+  cursor: pointer;
+}
+
+.today-row:hover {
+  background: var(--hover-fill);
+}
+
+.today-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.today-company {
+  font-weight: 700;
+}
+
+.today-role {
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.today-due {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.today-due.is-overdue {
+  color: var(--signal-text);
+  font-weight: 600;
+}
+
+.chart-summary {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.funnel-bar {
+  transform-origin: left center;
+  animation: grow-x 450ms ease-out forwards;
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.avg-days-callout {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule-inner);
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.avg-days-numeral {
+  font-family: var(--font-mono);
+  font-size: 32px;
+  font-weight: 500;
+}
