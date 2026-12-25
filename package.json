@@ -1,0 +1,39 @@
+{
+  "name": "launchpad",
+  "version": "1.0.0",
+  "description": "Placement and internship command center for students",
+  "main": "server/src/server.js",
+  "scripts": {
+    "dev": "node --watch server/src/server.js",
+    "start": "node server/src/server.js",
+    "test": "node --test server/tests/*.test.js",
+    "seed": "node server/scripts/seed.js"
+  },
+  "keywords": [
+    "placement",
+    "internship",
+    "job-tracker",
+    "express",
+    "mongodb"
+  ],
+  "author": "Divya Mishra",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.9.5",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.1.4",
+    "supertest": "^7.0.0"
+  }
+}
