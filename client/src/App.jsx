@@ -27,6 +27,7 @@ import * as appsApi from './api/applications';
 import Board from './pages/Board';
 import List from './pages/List';
 import Dashboard from './pages/Dashboard';
+import Settings from './pages/Settings';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import NotFound from './pages/NotFound';
@@ -251,7 +252,7 @@ function AuthenticatedWorkspace() {
               />
             }
           />
-          <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

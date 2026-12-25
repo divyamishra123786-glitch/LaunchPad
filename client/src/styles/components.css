@@ -414,3 +414,14 @@ dialog.modal-dialog::backdrop {
   justify-content: space-between;
   padding-top: 16px;
 }
+
+.settings-section {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--rule-inner);
+}
+
+.settings-section h2 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 700;
+}
