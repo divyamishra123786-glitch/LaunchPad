@@ -5,6 +5,7 @@ const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { escapeRegex } = require('../utils/regex');
 const { computeApplicationStats } = require('../utils/stats');
+const { assertApplicationLimit, assertContactLimit } = require('../utils/limits');
 const { idParamSchema, contactParamSchema } = require('../schemas/common');
 const {
   createApplicationSchema,
@@ -100,6 +101,8 @@ router.get('/', validate({ query: listApplicationsQuerySchema }), async (req, re
 
 router.post('/', validate({ body: createApplicationSchema }), async (req, res, next) => {
   try {
+    await assertApplicationLimit(Application, req.user._id);
+
     const now = new Date();
     const initialStatus = req.body.status || 'wishlist';
 
@@ -311,6 +314,8 @@ router.post(
       if (!application) {
         throw new AppError(404, 'NOT_FOUND', 'Application not found');
       }
+
+      assertContactLimit(application);
 
       application.contacts.push(req.body);
       await application.save();
