@@ -6,6 +6,7 @@ const { parseTrustProxy } = require('./config');
 const { csrfProtection } = require('./middleware/csrf');
 const { notFoundHandler, errorHandler } = require('./middleware/errors');
 const authRoutes = require('./routes/auth');
+const applicationRoutes = require('./routes/applications');
 
 /**
  * Create and configure the LaunchPad Express application.
@@ -35,6 +36,7 @@ function createApp(options = {}) {
 
   app.use('/api', csrfProtection);
   app.use('/api/auth', authRoutes);
+  app.use('/api/applications', applicationRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

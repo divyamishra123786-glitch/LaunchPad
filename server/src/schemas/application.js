@@ -1,0 +1,108 @@
+const { z } = require('zod');
+const {
+  JOB_TYPES,
+  WORK_MODES,
+  STATUSES,
+  PRIORITIES,
+} = require('../models/Application');
+
+const httpUrlSchema = z
+  .string()
+  .trim()
+  .max(500, 'Link must be at most 500 characters')
+  .refine((val) => {
+    try {
+      const parsed = new URL(val);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'Link must be a valid http or https URL');
+
+const dateInputSchema = z
+  .string()
+  .trim()
+  .refine((val) => !Number.isNaN(Date.parse(val)), 'Invalid date format')
+  .transform((val) => new Date(val));
+
+const tagSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(1, 'Tag cannot be empty')
+  .max(24, 'Tag must be at most 24 characters');
+
+const tagsArraySchema = z
+  .array(tagSchema)
+  .max(10, 'At most 10 tags are allowed')
+  .transform((arr) => [...new Set(arr)]);
+
+const contactCreateSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, 'Contact name is required')
+      .max(100, 'Contact name must be at most 100 characters'),
+    role: z.string().trim().max(100, 'Contact role must be at most 100 characters').optional(),
+    email: z
+      .string()
+      .trim()
+      .email('Valid contact email is required')
+      .max(254, 'Contact email must be at most 254 characters')
+      .transform((val) => val.toLowerCase())
+      .optional(),
+    linkedin: httpUrlSchema.optional(),
+    note: z.string().trim().max(1000, 'Contact note must be at most 1000 characters').optional(),
+    lastContactedAt: dateInputSchema.optional(),
+  })
+  .strict();
+
+const createApplicationSchema = z
+  .object({
+    company: z
+      .string()
+      .trim()
+      .min(1, 'Company is required')
+      .max(100, 'Company must be at most 100 characters'),
+    role: z
+      .string()
+      .trim()
+      .min(1, 'Role is required')
+      .max(120, 'Role must be at most 120 characters'),
+    jobType: z.enum(JOB_TYPES).optional(),
+    location: z.string().trim().max(120, 'Location must be at most 120 characters').optional(),
+    workMode: z.enum(WORK_MODES).optional(),
+    source: z.string().trim().max(100, 'Source must be at most 100 characters').optional(),
+    link: httpUrlSchema.optional(),
+    status: z.enum(STATUSES).optional(),
+    priority: z.enum(PRIORITIES).optional(),
+    tags: tagsArraySchema.optional(),
+    deadline: dateInputSchema.optional(),
+    appliedAt: dateInputSchema.optional(),
+    nextFollowUpAt: dateInputSchema.optional(),
+    compensation: z
+      .string()
+      .trim()
+      .max(60, 'Compensation must be at most 60 characters')
+      .optional(),
+    resumeVersion: z
+      .string()
+      .trim()
+      .max(60, 'Resume version must be at most 60 characters')
+      .optional(),
+    notes: z.string().trim().max(5000, 'Notes must be at most 5000 characters').optional(),
+    contacts: z
+      .array(contactCreateSchema)
+      .max(20, 'At most 20 contacts are allowed per application')
+      .optional(),
+  })
+  .strict();
+
+module.exports = {
+  httpUrlSchema,
+  dateInputSchema,
+  tagsArraySchema,
+  contactCreateSchema,
+  createApplicationSchema,
+};
