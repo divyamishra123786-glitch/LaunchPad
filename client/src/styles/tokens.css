@@ -16,3 +16,16 @@
   --shadow-drag: 0 12px 28px rgba(11, 11, 12, 0.18);
   --topbar-height: 56px;
 }
+
+[data-theme='dark'] {
+  --bg: #0b0b0c;
+  --ink: #f4f4f1;
+  --ink-secondary: #9a9aa0;
+  --rule-inner: rgba(255, 255, 255, 0.14);
+  --rule-main: #f4f4f1;
+  --hover-fill: #161618;
+  --signal: #ff6a2b;
+  --signal-on: #0b0b0c;
+  --signal-text: #ff7a42;
+  --shadow-drag: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
