@@ -8,6 +8,8 @@ import TopBar from './components/TopBar';
 import QuickAdd from './components/QuickAdd';
 import ApplicationForm from './components/ApplicationForm';
 import DetailSheet from './components/DetailSheet';
+import SheetTimelineTab from './components/SheetTimelineTab';
+import SheetContactsTab from './components/SheetContactsTab';
 import Toasts from './components/Toasts';
 import ShortcutsDialog from './components/ShortcutsDialog';
 import StatusNoteDialog from './components/StatusNoteDialog';
@@ -77,6 +79,26 @@ function AuthenticatedWorkspace() {
       addToast({ message: 'Application deleted' });
     },
     [removeLocal, addToast]
+  );
+
+  const handleAddContact = useCallback(
+    async (id, contact) => {
+      const res = await appsApi.addApplicationContact(id, contact);
+      if (res?.application) {
+        upsertLocal(res.application);
+      }
+    },
+    [upsertLocal]
+  );
+
+  const handleDeleteContact = useCallback(
+    async (id, contactId) => {
+      const res = await appsApi.deleteApplicationContact(id, contactId);
+      if (res?.application) {
+        upsertLocal(res.application);
+      }
+    },
+    [upsertLocal]
   );
 
   const handleQuickCreate = useCallback(
@@ -223,6 +245,18 @@ function AuthenticatedWorkspace() {
         onClose={() => setSelectedAppId(null)}
         onUpdate={handleUpdateApplication}
         onDelete={handleDeleteApplication}
+        timelineTabSlot={
+          selectedApplication && <SheetTimelineTab application={selectedApplication} />
+        }
+        contactsTabSlot={
+          selectedApplication && (
+            <SheetContactsTab
+              application={selectedApplication}
+              onAddContact={handleAddContact}
+              onDeleteContact={handleDeleteContact}
+            />
+          )
+        }
       />
       <ApplicationForm
         open={addModalOpen}
