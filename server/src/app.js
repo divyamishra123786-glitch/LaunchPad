@@ -2,6 +2,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const mongoose = require('mongoose');
 const { parseTrustProxy } = require('./config');
+const { csrfProtection } = require('./middleware/csrf');
 const authRoutes = require('./routes/auth');
 
 /**
@@ -29,6 +30,7 @@ function createApp(options = {}) {
     });
   });
 
+  app.use('/api', csrfProtection);
   app.use('/api/auth', authRoutes);
 
   return app;
