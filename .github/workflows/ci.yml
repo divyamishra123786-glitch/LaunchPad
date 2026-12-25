@@ -20,8 +20,14 @@ jobs:
           node-version: 20
           cache: npm
 
-      - name: Install dependencies
+      - name: Install server dependencies
         run: npm ci
 
-      - name: Run test suite
-        run: npm test
+      - name: Install client dependencies
+        run: npm --prefix client ci
+
+      - name: Run server and client tests
+        run: npm run test:all
+
+      - name: Build client
+        run: npm --prefix client run build
