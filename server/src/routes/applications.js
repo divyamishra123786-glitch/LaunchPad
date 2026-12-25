@@ -9,6 +9,7 @@ const {
   createApplicationSchema,
   updateApplicationSchema,
   listApplicationsQuerySchema,
+  statusChangeSchema,
 } = require('../schemas/application');
 
 const router = express.Router();
@@ -185,5 +186,42 @@ router.delete('/:id', validate({ params: idParamSchema }), async (req, res, next
     return next(err);
   }
 });
+
+router.post(
+  '/:id/status',
+  validate({ params: idParamSchema, body: statusChangeSchema }),
+  async (req, res, next) => {
+    try {
+      const application = await Application.findOne({
+        _id: req.params.id,
+        userId: req.user._id,
+      });
+
+      if (!application) {
+        throw new AppError(404, 'NOT_FOUND', 'Application not found');
+      }
+
+      const { status, note } = req.body;
+      if (application.status === status) {
+        throw new AppError(400, 'SAME_STATUS', `Application is already in status '${status}'`);
+      }
+
+      const now = new Date();
+      application.status = status;
+      const entry = { status, at: now };
+      if (note) entry.note = note;
+      application.stageHistory.push(entry);
+
+      if (status === 'applied' && !application.appliedAt) {
+        application.appliedAt = now;
+      }
+
+      await application.save();
+      res.status(200).json({ application: application.toJSON() });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
 
 module.exports = router;

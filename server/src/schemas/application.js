@@ -169,6 +169,13 @@ const updateApplicationSchema = z
   })
   .strict();
 
+const statusChangeSchema = z
+  .object({
+    status: z.enum(STATUSES),
+    note: z.string().trim().max(500, 'Note must be at most 500 characters').optional(),
+  })
+  .strict();
+
 module.exports = {
   httpUrlSchema,
   dateInputSchema,
@@ -177,4 +184,5 @@ module.exports = {
   createApplicationSchema,
   updateApplicationSchema,
   listApplicationsQuerySchema,
+  statusChangeSchema,
 };
