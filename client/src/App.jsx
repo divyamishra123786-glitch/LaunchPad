@@ -1,13 +1,23 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
-import { ToastProvider } from './context/ToastContext';
+import { ToastProvider, useToast } from './context/ToastContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import TopBar from './components/TopBar';
 import Toasts from './components/Toasts';
 import ShortcutsDialog from './components/ShortcutsDialog';
+import StatusNoteDialog from './components/StatusNoteDialog';
 import { useHotkeys } from './hooks/useHotkeys';
+import { useApplications } from './hooks/useApplications';
+import { useLiveRegion } from './hooks/useLiveRegion';
+import {
+  STATUS_LABELS,
+  applyOptimisticMove,
+  rollbackMove,
+} from './lib/boardLogic';
+import * as appsApi from './api/applications';
+import Board from './pages/Board';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import NotFound from './pages/NotFound';
@@ -20,9 +30,92 @@ function PlaceholderPage({ title }) {
   );
 }
 
-function AppShell({ children }) {
+function AuthenticatedWorkspace() {
   const navigate = useNavigate();
+  const { addToast } = useToast();
+  const { announcement, announce } = useLiveRegion();
+  const {
+    applications,
+    setApplications,
+    loading,
+    error,
+    refresh,
+    upsertLocal,
+  } = useApplications();
+
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [pendingNoteMove, setPendingNoteMove] = useState(null);
+
+  const executeMoveStatus = useCallback(
+    async (application, targetStatus, note = '') => {
+      if (!application || application.status === targetStatus) return;
+
+      const snapshot = application;
+      const { next, previousStatus, changed } = applyOptimisticMove(
+        applications,
+        application._id,
+        targetStatus
+      );
+      if (!changed) return;
+
+      setApplications(next);
+      const targetLabel = STATUS_LABELS[targetStatus] || targetStatus;
+      announce(`Moved ${application.company} to ${targetLabel}`);
+
+      try {
+        const res = await appsApi.changeApplicationStatus(application._id, {
+          status: targetStatus,
+          note,
+        });
+        if (res?.application) {
+          upsertLocal(res.application);
+        }
+
+        addToast({
+          message: `Moved ${application.company} to ${targetLabel}`,
+          duration: 6000,
+          actionLabel: 'Undo',
+          onAction: async () => {
+            try {
+              const undoRes = await appsApi.changeApplicationStatus(application._id, {
+                status: previousStatus,
+              });
+              if (undoRes?.application) {
+                upsertLocal(undoRes.application);
+              }
+              announce(
+                `Reverted ${application.company} to ${STATUS_LABELS[previousStatus] || previousStatus}`
+              );
+            } catch (undoErr) {
+              addToast({
+                type: 'error',
+                message: undoErr?.message || 'Could not undo status change.',
+              });
+            }
+          },
+        });
+      } catch (err) {
+        setApplications((curr) => rollbackMove(curr, snapshot));
+        addToast({
+          type: 'error',
+          message: err?.message || `Failed to move ${application.company}.`,
+        });
+      }
+    },
+    [applications, setApplications, upsertLocal, addToast, announce]
+  );
+
+  const handleMoveStatus = useCallback(
+    (application, targetStatus) => {
+      if (!application || application.status === targetStatus) return;
+      if (targetStatus === 'rejected' || targetStatus === 'offer') {
+        setPendingNoteMove({ application, targetStatus });
+        return;
+      }
+      executeMoveStatus(application, targetStatus);
+    },
+    [executeMoveStatus]
+  );
 
   const hotkeyHandlers = useMemo(
     () => ({
@@ -42,7 +135,41 @@ function AppShell({ children }) {
         onOpenAddModal={() => {}}
         onOpenShortcuts={() => setShortcutsOpen(true)}
       />
-      <main className="main-content">{children}</main>
+      <main className="main-content">
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <Board
+                applications={applications}
+                loading={loading}
+                error={error}
+                onRetry={() => refresh()}
+                onOpenCard={() => {}}
+                onMoveStatus={handleMoveStatus}
+                onOpenAddModal={() => {}}
+                announcement={announcement}
+              />
+            }
+          />
+          <Route path="/list" element={<PlaceholderPage title="List" />} />
+          <Route path="/dashboard" element={<PlaceholderPage title="Dashboard" />} />
+          <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+
+      <StatusNoteDialog
+        pendingMove={pendingNoteMove}
+        onCancel={() => setPendingNoteMove(null)}
+        onConfirm={(note) => {
+          const move = pendingNoteMove;
+          setPendingNoteMove(null);
+          if (move) {
+            executeMoveStatus(move.application, move.targetStatus, note);
+          }
+        }}
+      />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <Toasts />
     </div>
@@ -59,46 +186,13 @@ export default function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               <Route
-                path="/"
+                path="/*"
                 element={
                   <ProtectedRoute>
-                    <AppShell>
-                      <PlaceholderPage title="Board" />
-                    </AppShell>
+                    <AuthenticatedWorkspace />
                   </ProtectedRoute>
                 }
               />
-              <Route
-                path="/list"
-                element={
-                  <ProtectedRoute>
-                    <AppShell>
-                      <PlaceholderPage title="List" />
-                    </AppShell>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/dashboard"
-                element={
-                  <ProtectedRoute>
-                    <AppShell>
-                      <PlaceholderPage title="Dashboard" />
-                    </AppShell>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/settings"
-                element={
-                  <ProtectedRoute>
-                    <AppShell>
-                      <PlaceholderPage title="Settings" />
-                    </AppShell>
-                  </ProtectedRoute>
-                }
-              />
-              <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
         </AuthProvider>
