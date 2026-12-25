@@ -1,0 +1,41 @@
+import { apiRequest } from './client';
+
+export function signup({ name, email, password }) {
+  return apiRequest('/api/auth/signup', {
+    method: 'POST',
+    body: { name, email, password },
+    skipUnauthorizedHandler: true,
+  });
+}
+
+export function login({ email, password }) {
+  return apiRequest('/api/auth/login', {
+    method: 'POST',
+    body: { email, password },
+    skipUnauthorizedHandler: true,
+  });
+}
+
+export function logout() {
+  return apiRequest('/api/auth/logout', {
+    method: 'POST',
+    skipUnauthorizedHandler: true,
+  });
+}
+
+export function getMe() {
+  return apiRequest('/api/auth/me', {
+    skipUnauthorizedHandler: true,
+  });
+}
+
+export function exportUserData() {
+  return apiRequest('/api/export');
+}
+
+export function deleteAccount({ password }) {
+  return apiRequest('/api/me', {
+    method: 'DELETE',
+    body: { password },
+  });
+}
