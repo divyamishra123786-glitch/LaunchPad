@@ -1,8 +1,10 @@
 const express = require('express');
+const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const mongoose = require('mongoose');
 const { parseTrustProxy } = require('./config');
 const { csrfProtection } = require('./middleware/csrf');
+const { notFoundHandler, errorHandler } = require('./middleware/errors');
 const authRoutes = require('./routes/auth');
 
 /**
@@ -17,6 +19,7 @@ function createApp(options = {}) {
       : parseTrustProxy(process.env.TRUST_PROXY);
   app.set('trust proxy', trustProxy);
 
+  app.use(helmet());
   app.use(express.json({ limit: '10kb' }));
   app.use(cookieParser());
 
@@ -32,6 +35,9 @@ function createApp(options = {}) {
 
   app.use('/api', csrfProtection);
   app.use('/api/auth', authRoutes);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }

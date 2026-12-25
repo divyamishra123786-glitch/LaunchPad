@@ -3,12 +3,15 @@ const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
+const { createAuthRateLimiter } = require('../middleware/rateLimit');
 const { signupSchema, loginSchema } = require('../schemas/auth');
 const { signAuthToken, setAuthCookie, clearAuthCookie } = require('../utils/cookies');
 
 const router = express.Router();
+const signupLimiter = createAuthRateLimiter();
+const loginLimiter = createAuthRateLimiter();
 
-router.post('/signup', validate({ body: signupSchema }), async (req, res, next) => {
+router.post('/signup', signupLimiter, validate({ body: signupSchema }), async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
 
@@ -32,7 +35,7 @@ router.post('/signup', validate({ body: signupSchema }), async (req, res, next) 
   }
 });
 
-router.post('/login', validate({ body: loginSchema }), async (req, res, next) => {
+router.post('/login', loginLimiter, validate({ body: loginSchema }), async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
