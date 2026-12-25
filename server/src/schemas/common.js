@@ -11,7 +11,15 @@ const idParamSchema = z
   })
   .strict();
 
+const contactParamSchema = z
+  .object({
+    id: objectIdSchema,
+    contactId: objectIdSchema,
+  })
+  .strict();
+
 module.exports = {
   objectIdSchema,
   idParamSchema,
+  contactParamSchema,
 };

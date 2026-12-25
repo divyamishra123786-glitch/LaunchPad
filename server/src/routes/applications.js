@@ -4,12 +4,13 @@ const AppError = require('../utils/AppError');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { escapeRegex } = require('../utils/regex');
-const { idParamSchema } = require('../schemas/common');
+const { idParamSchema, contactParamSchema } = require('../schemas/common');
 const {
   createApplicationSchema,
   updateApplicationSchema,
   listApplicationsQuerySchema,
   statusChangeSchema,
+  contactCreateSchema,
 } = require('../schemas/application');
 
 const router = express.Router();
@@ -217,6 +218,59 @@ router.post(
       }
 
       await application.save();
+      res.status(200).json({ application: application.toJSON() });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+router.post(
+  '/:id/contacts',
+  validate({ params: idParamSchema, body: contactCreateSchema }),
+  async (req, res, next) => {
+    try {
+      const application = await Application.findOne({
+        _id: req.params.id,
+        userId: req.user._id,
+      });
+
+      if (!application) {
+        throw new AppError(404, 'NOT_FOUND', 'Application not found');
+      }
+
+      application.contacts.push(req.body);
+      await application.save();
+
+      res.status(201).json({ application: application.toJSON() });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+router.delete(
+  '/:id/contacts/:contactId',
+  validate({ params: contactParamSchema }),
+  async (req, res, next) => {
+    try {
+      const application = await Application.findOne({
+        _id: req.params.id,
+        userId: req.user._id,
+      });
+
+      if (!application) {
+        throw new AppError(404, 'NOT_FOUND', 'Application not found');
+      }
+
+      const contact = application.contacts.id(req.params.contactId);
+      if (!contact) {
+        throw new AppError(404, 'NOT_FOUND', 'Contact not found');
+      }
+
+      contact.deleteOne();
+      await application.save();
+
       res.status(200).json({ application: application.toJSON() });
     } catch (err) {
       return next(err);
