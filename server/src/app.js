@@ -2,6 +2,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const mongoose = require('mongoose');
 const { parseTrustProxy } = require('./config');
+const authRoutes = require('./routes/auth');
 
 /**
  * Create and configure the LaunchPad Express application.
@@ -27,6 +28,8 @@ function createApp(options = {}) {
       timestamp: new Date().toISOString(),
     });
   });
+
+  app.use('/api/auth', authRoutes);
 
   return app;
 }
