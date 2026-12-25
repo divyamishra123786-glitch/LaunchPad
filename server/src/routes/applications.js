@@ -3,13 +3,95 @@ const { Application } = require('../models/Application');
 const AppError = require('../utils/AppError');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
+const { escapeRegex } = require('../utils/regex');
 const { idParamSchema } = require('../schemas/common');
-const { createApplicationSchema } = require('../schemas/application');
+const {
+  createApplicationSchema,
+  listApplicationsQuerySchema,
+} = require('../schemas/application');
 
 const router = express.Router();
 
 // All application routes require an authenticated user
 router.use(requireAuth);
+
+const SORT_FIELD_MAP = {
+  deadline: 'deadline',
+  updated: 'updatedAt',
+  created: 'createdAt',
+  company: 'company',
+};
+
+router.get('/', validate({ query: listApplicationsQuerySchema }), async (req, res, next) => {
+  try {
+    const {
+      q,
+      status,
+      priority,
+      tag,
+      jobType,
+      deadlineBefore,
+      deadlineAfter,
+      sort,
+      order,
+      page,
+      limit,
+    } = req.query;
+
+    const filter = { userId: req.user._id };
+
+    if (q) {
+      const safeRegex = new RegExp(escapeRegex(q), 'i');
+      filter.$or = [
+        { company: safeRegex },
+        { role: safeRegex },
+        { notes: safeRegex },
+      ];
+    }
+
+    if (status) {
+      filter.status = { $in: status };
+    }
+    if (priority) {
+      filter.priority = priority;
+    }
+    if (tag) {
+      filter.tags = tag;
+    }
+    if (jobType) {
+      filter.jobType = jobType;
+    }
+    if (deadlineBefore || deadlineAfter) {
+      filter.deadline = {};
+      if (deadlineBefore) filter.deadline.$lte = deadlineBefore;
+      if (deadlineAfter) filter.deadline.$gte = deadlineAfter;
+    }
+
+    const sortField = SORT_FIELD_MAP[sort] || 'updatedAt';
+    const sortDir = order === 'asc' ? 1 : -1;
+    const skip = (page - 1) * limit;
+
+    const [items, total] = await Promise.all([
+      Application.find(filter)
+        .sort({ [sortField]: sortDir, _id: sortDir })
+        .skip(skip)
+        .limit(limit),
+      Application.countDocuments(filter),
+    ]);
+
+    const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+
+    res.status(200).json({
+      items: items.map((doc) => doc.toJSON()),
+      page,
+      limit,
+      total,
+      totalPages,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
 
 router.post('/', validate({ body: createApplicationSchema }), async (req, res, next) => {
   try {

@@ -99,10 +99,41 @@ const createApplicationSchema = z
   })
   .strict();
 
+const listApplicationsQuerySchema = z
+  .object({
+    q: z.string().trim().max(100, 'Search query must be at most 100 characters').optional(),
+    status: z
+      .string()
+      .trim()
+      .max(200)
+      .transform((val) =>
+        val
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      )
+      .refine(
+        (arr) => arr.length > 0 && arr.every((s) => STATUSES.includes(s)),
+        'Invalid status filter'
+      )
+      .optional(),
+    priority: z.enum(PRIORITIES).optional(),
+    tag: tagSchema.optional(),
+    jobType: z.enum(JOB_TYPES).optional(),
+    deadlineBefore: dateInputSchema.optional(),
+    deadlineAfter: dateInputSchema.optional(),
+    sort: z.enum(['deadline', 'updated', 'created', 'company']).default('updated'),
+    order: z.enum(['asc', 'desc']).default('desc'),
+    page: z.coerce.number().int().min(1).max(10000).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .strict();
+
 module.exports = {
   httpUrlSchema,
   dateInputSchema,
   tagsArraySchema,
   contactCreateSchema,
   createApplicationSchema,
+  listApplicationsQuerySchema,
 };
