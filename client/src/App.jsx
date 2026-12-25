@@ -7,6 +7,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import TopBar from './components/TopBar';
 import QuickAdd from './components/QuickAdd';
 import ApplicationForm from './components/ApplicationForm';
+import DetailSheet from './components/DetailSheet';
 import Toasts from './components/Toasts';
 import ShortcutsDialog from './components/ShortcutsDialog';
 import StatusNoteDialog from './components/StatusNoteDialog';
@@ -43,13 +44,40 @@ function AuthenticatedWorkspace() {
     error,
     refresh,
     upsertLocal,
+    removeLocal,
   } = useApplications();
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [selectedAppId, setSelectedAppId] = useState(null);
   const [pendingNoteMove, setPendingNoteMove] = useState(null);
   const [mobileQuickAddOpen, setMobileQuickAddOpen] = useState(false);
   const quickAddRef = useRef(null);
+
+  const selectedApplication = useMemo(
+    () => applications.find((a) => a._id === selectedAppId) || null,
+    [applications, selectedAppId]
+  );
+
+  const handleUpdateApplication = useCallback(
+    async (id, payload) => {
+      const res = await appsApi.updateApplication(id, payload);
+      if (res?.application) {
+        upsertLocal(res.application);
+      }
+      return res;
+    },
+    [upsertLocal]
+  );
+
+  const handleDeleteApplication = useCallback(
+    async (id) => {
+      await appsApi.deleteApplication(id);
+      removeLocal(id);
+      addToast({ message: 'Application deleted' });
+    },
+    [removeLocal, addToast]
+  );
 
   const handleQuickCreate = useCallback(
     async (payload) => {
@@ -165,7 +193,7 @@ function AuthenticatedWorkspace() {
                 loading={loading}
                 error={error}
                 onRetry={() => refresh()}
-                onOpenCard={() => {}}
+                onOpenCard={(app) => setSelectedAppId(app._id)}
                 onMoveStatus={handleMoveStatus}
                 onOpenAddModal={() => setAddModalOpen(true)}
                 announcement={announcement}
@@ -189,6 +217,12 @@ function AuthenticatedWorkspace() {
             executeMoveStatus(move.application, move.targetStatus, note);
           }
         }}
+      />
+      <DetailSheet
+        application={selectedApplication}
+        onClose={() => setSelectedAppId(null)}
+        onUpdate={handleUpdateApplication}
+        onDelete={handleDeleteApplication}
       />
       <ApplicationForm
         open={addModalOpen}
