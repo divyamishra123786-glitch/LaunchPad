@@ -7,6 +7,7 @@ const { escapeRegex } = require('../utils/regex');
 const { idParamSchema } = require('../schemas/common');
 const {
   createApplicationSchema,
+  updateApplicationSchema,
   listApplicationsQuerySchema,
 } = require('../schemas/application');
 
@@ -128,6 +129,58 @@ router.get('/:id', validate({ params: idParamSchema }), async (req, res, next) =
     }
 
     res.status(200).json({ application: application.toJSON() });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.patch(
+  '/:id',
+  validate({ params: idParamSchema, body: updateApplicationSchema }),
+  async (req, res, next) => {
+    try {
+      const updateOps = { $set: {}, $unset: {} };
+      for (const [key, value] of Object.entries(req.body)) {
+        if (value === null) {
+          updateOps.$unset[key] = 1;
+        } else {
+          updateOps.$set[key] = value;
+        }
+      }
+
+      const mongoUpdate = {};
+      if (Object.keys(updateOps.$set).length > 0) mongoUpdate.$set = updateOps.$set;
+      if (Object.keys(updateOps.$unset).length > 0) mongoUpdate.$unset = updateOps.$unset;
+
+      const application = await Application.findOneAndUpdate(
+        { _id: req.params.id, userId: req.user._id },
+        Object.keys(mongoUpdate).length > 0 ? mongoUpdate : { $set: {} },
+        { new: true, runValidators: true }
+      );
+
+      if (!application) {
+        throw new AppError(404, 'NOT_FOUND', 'Application not found');
+      }
+
+      res.status(200).json({ application: application.toJSON() });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+router.delete('/:id', validate({ params: idParamSchema }), async (req, res, next) => {
+  try {
+    const application = await Application.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+
+    if (!application) {
+      throw new AppError(404, 'NOT_FOUND', 'Application not found');
+    }
+
+    res.status(200).json({ message: 'Application deleted' });
   } catch (err) {
     return next(err);
   }

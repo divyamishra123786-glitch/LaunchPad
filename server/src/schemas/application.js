@@ -129,11 +129,52 @@ const listApplicationsQuerySchema = z
   })
   .strict();
 
+const updateApplicationSchema = z
+  .object({
+    company: z
+      .string()
+      .trim()
+      .min(1, 'Company cannot be empty')
+      .max(100, 'Company must be at most 100 characters')
+      .optional(),
+    role: z
+      .string()
+      .trim()
+      .min(1, 'Role cannot be empty')
+      .max(120, 'Role must be at most 120 characters')
+      .optional(),
+    jobType: z.enum(JOB_TYPES).optional(),
+    location: z.string().trim().max(120, 'Location must be at most 120 characters').nullable().optional(),
+    workMode: z.enum(WORK_MODES).optional(),
+    source: z.string().trim().max(100, 'Source must be at most 100 characters').nullable().optional(),
+    link: httpUrlSchema.nullable().optional(),
+    priority: z.enum(PRIORITIES).optional(),
+    tags: tagsArraySchema.optional(),
+    deadline: dateInputSchema.nullable().optional(),
+    appliedAt: dateInputSchema.nullable().optional(),
+    nextFollowUpAt: dateInputSchema.nullable().optional(),
+    compensation: z
+      .string()
+      .trim()
+      .max(60, 'Compensation must be at most 60 characters')
+      .nullable()
+      .optional(),
+    resumeVersion: z
+      .string()
+      .trim()
+      .max(60, 'Resume version must be at most 60 characters')
+      .nullable()
+      .optional(),
+    notes: z.string().trim().max(5000, 'Notes must be at most 5000 characters').nullable().optional(),
+  })
+  .strict();
+
 module.exports = {
   httpUrlSchema,
   dateInputSchema,
   tagsArraySchema,
   contactCreateSchema,
   createApplicationSchema,
+  updateApplicationSchema,
   listApplicationsQuerySchema,
 };
