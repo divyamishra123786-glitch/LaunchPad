@@ -12,6 +12,7 @@ const accountRoutes = require('./routes/account');
 const applicationRoutes = require('./routes/applications');
 const dsaRoutes = require('./routes/dsa');
 const resumeRoutes = require('./routes/resumes');
+const questionRoutes = require('./routes/questions');
 
 /**
  * Create and configure the LaunchPad Express application.
@@ -62,6 +63,7 @@ function createApp(options = {}) {
   app.use('/api/applications', applicationRoutes);
   app.use('/api/dsa', dsaRoutes);
   app.use('/api/resumes', resumeRoutes);
+  app.use('/api/questions', questionRoutes);
 
   if (process.env.NODE_ENV === 'production') {
     const clientDistDir = path.resolve(__dirname, '../../client/dist');
