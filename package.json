@@ -12,6 +12,7 @@
     "test:client": "npm --prefix client test",
     "test:all": "npm test && npm --prefix client test",
     "size": "node server/scripts/checkSize.js",
+    "smoke": "node server/scripts/smoke.js",
     "seed": "node server/scripts/seed.js"
   },
   "keywords": [
