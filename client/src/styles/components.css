@@ -467,6 +467,7 @@ dialog.modal-dialog::backdrop {
     z-index: 35;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
+    overflow-x: auto;
     background: var(--bg);
     border-top: 1px solid var(--rule-main);
   }
@@ -478,7 +479,7 @@ dialog.modal-dialog::backdrop {
     min-height: 48px;
     padding: 0 2px;
     text-decoration: none;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--ink-secondary);
     border-top: 2px solid transparent;
