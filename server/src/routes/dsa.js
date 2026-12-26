@@ -5,13 +5,14 @@ const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { escapeRegex } = require('../utils/regex');
 const { assertProblemLimit } = require('../utils/limits');
-const { todayUtcDateString } = require('../utils/dateStrings');
-const { initialReviewState } = require('../utils/srs');
+const { todayUtcDateString, addDays } = require('../utils/dateStrings');
+const { initialReviewState, applyReviewGrade } = require('../utils/srs');
 const { idParamSchema } = require('../schemas/common');
 const {
   createProblemSchema,
   updateProblemSchema,
   listProblemsQuerySchema,
+  reviewProblemSchema,
 } = require('../schemas/dsa');
 
 const router = express.Router();
@@ -235,5 +236,69 @@ router.delete('/problems/:id', validate({ params: idParamSchema }), async (req, 
     return next(err);
   }
 });
+
+router.post(
+  '/problems/:id/review',
+  validate({ params: idParamSchema, body: reviewProblemSchema }),
+  async (req, res, next) => {
+    try {
+      const problem = await Problem.findOne({
+        _id: req.params.id,
+        userId: req.user._id,
+      });
+
+      if (!problem) {
+        throw new AppError(404, 'NOT_FOUND', 'Problem not found');
+      }
+
+      const onDate = req.body.on || todayUtcDateString();
+      const { nextReview, historyEntry, intervalDays } = applyReviewGrade(
+        problem.review,
+        req.body.grade,
+        onDate
+      );
+
+      problem.review = nextReview;
+      problem.reviewHistory.push(historyEntry);
+      if (problem.reviewHistory.length > 100) {
+        problem.reviewHistory = problem.reviewHistory.slice(-100);
+      }
+
+      await problem.save();
+      res.status(200).json({ problem: problem.toJSON(), intervalDays });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+router.post(
+  '/problems/:id/reset-review',
+  validate({ params: idParamSchema }),
+  async (req, res, next) => {
+    try {
+      const problem = await Problem.findOne({
+        _id: req.params.id,
+        userId: req.user._id,
+      });
+
+      if (!problem) {
+        throw new AppError(404, 'NOT_FOUND', 'Problem not found');
+      }
+
+      const today = todayUtcDateString();
+      problem.review = {
+        step: 0,
+        nextReviewOn: addDays(today, 1),
+        lapses: 0,
+      };
+
+      await problem.save();
+      res.status(200).json({ problem: problem.toJSON() });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
 
 module.exports = router;
