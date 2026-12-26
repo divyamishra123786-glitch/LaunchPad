@@ -1,6 +1,6 @@
 {
   "name": "launchpad",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Placement and internship command center for students",
   "main": "server/src/server.js",
   "scripts": {
