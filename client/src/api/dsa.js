@@ -53,3 +53,10 @@ export function getDueReviews(onDate = localTodayDateString()) {
 export function getDsaInsights(onDate = localTodayDateString()) {
   return apiRequest(`/api/dsa/insights?on=${encodeURIComponent(onDate)}`);
 }
+
+export function bulkCreateProblems(rows) {
+  return apiRequest('/api/dsa/problems/bulk', {
+    method: 'POST',
+    body: { rows },
+  });
+}

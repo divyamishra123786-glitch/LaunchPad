@@ -4,6 +4,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { buildBookmarkletCode } from '../lib/capture';
 import { exportApplicationsCsv, exportProblemsCsv } from '../lib/csv';
+import CsvImportSection from '../components/CsvImportSection';
 import * as authApi from '../api/auth';
 
 export default function Settings() {
@@ -324,6 +325,15 @@ export default function Settings() {
             Export DSA Problems CSV
           </button>
         </div>
+      </section>
+
+      <section className="settings-section">
+        <h2>Import CSV</h2>
+        <p style={{ color: 'var(--ink-secondary)', marginTop: 0 }}>
+          Import applications or DSA problems from a CSV file with automatic column mapping and
+          row validation.
+        </p>
+        <CsvImportSection />
       </section>
 
       <section className="settings-section">

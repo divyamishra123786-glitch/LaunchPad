@@ -84,3 +84,10 @@ export function deleteRound(id, roundId) {
     method: 'DELETE',
   });
 }
+
+export function bulkCreateApplications(rows) {
+  return apiRequest('/api/applications/bulk', {
+    method: 'POST',
+    body: { rows },
+  });
+}
