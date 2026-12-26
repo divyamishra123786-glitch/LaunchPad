@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import * as appsApi from '../api/applications';
+import * as dsaApi from '../api/dsa';
+import { localTodayDateString } from '../lib/dateStrings';
 import { DashboardSkeleton } from '../components/Skeletons';
 import EmptyState from '../components/EmptyState';
 
@@ -11,6 +14,7 @@ export default function Dashboard({
 }) {
   const [stats, setStats] = useState(null);
   const [upcoming, setUpcoming] = useState([]);
+  const [dueSummary, setDueSummary] = useState({ dueCount: 0, overdueCount: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -18,9 +22,10 @@ export default function Dashboard({
     setLoading(true);
     setError('');
     try {
-      const [statsRes, upcomingRes] = await Promise.all([
+      const [statsRes, upcomingRes, dueRes] = await Promise.all([
         appsApi.getStats(),
         appsApi.getUpcoming(7),
+        dsaApi.getDueReviews(localTodayDateString()).catch(() => null),
       ]);
       setStats(statsRes);
 
@@ -32,6 +37,10 @@ export default function Dashboard({
         return a.daysLeft - b.daysLeft;
       });
       setUpcoming(sorted);
+      setDueSummary({
+        dueCount: dueRes?.dueCount || 0,
+        overdueCount: dueRes?.overdueCount || 0,
+      });
     } catch (err) {
       setError(err?.message || 'Failed to load dashboard.');
     } finally {
@@ -66,12 +75,29 @@ export default function Dashboard({
 
   if (!stats || stats.total === 0) {
     return (
-      <EmptyState
-        title="Dashboard is ready when you are"
-        description="Add your first application using Quick Add (/) or the Add button to see your funnel, weekly pace, and upcoming deadlines."
-        actionLabel="Add application"
-        onAction={onOpenAddModal}
-      />
+      <div className="page-container">
+        {dueSummary.dueCount > 0 && (
+          <section className="dash-section" aria-label="DSA reviews due" style={{ marginBottom: '24px' }}>
+            <Link to="/dsa" state={{ tab: 'today' }} className="today-row">
+              <span className="today-row-main">
+                <span className="today-company">
+                  {dueSummary.dueCount} {dueSummary.dueCount === 1 ? 'review' : 'reviews'} due
+                </span>
+                <span className="today-role">DSA spaced repetition</span>
+              </span>
+              <span className={`today-due ${dueSummary.overdueCount > 0 ? 'is-overdue' : ''}`}>
+                {dueSummary.overdueCount > 0 ? `${dueSummary.overdueCount} overdue` : 'Open DSA'}
+              </span>
+            </Link>
+          </section>
+        )}
+        <EmptyState
+          title="Dashboard is ready when you are"
+          description="Add your first application using Quick Add (/) or the Add button to see your funnel, weekly pace, and upcoming deadlines."
+          actionLabel="Add application"
+          onAction={onOpenAddModal}
+        />
+      </div>
     );
   }
 
@@ -114,36 +140,57 @@ export default function Dashboard({
           <h2 id="today-heading" className="dash-section-title">
             Today & next 7 days
           </h2>
-          {upcoming.length === 0 ? (
-            <p style={{ color: 'var(--ink-secondary)' }}>
+          <ul className="today-list">
+            <li>
+              <Link
+                to="/dsa"
+                state={{ tab: 'today' }}
+                className="today-row"
+                style={{ textDecoration: 'none' }}
+              >
+                <span className="today-row-main">
+                  <span className="today-company">
+                    {dueSummary.dueCount} {dueSummary.dueCount === 1 ? 'review' : 'reviews'} due
+                  </span>
+                  <span className="today-role">DSA spaced repetition</span>
+                </span>
+                <span className={`today-due ${dueSummary.overdueCount > 0 ? 'is-overdue' : ''}`}>
+                  {dueSummary.overdueCount > 0
+                    ? `${dueSummary.overdueCount} overdue`
+                    : dueSummary.dueCount > 0
+                      ? 'Today'
+                      : 'All caught up'}
+                </span>
+              </Link>
+            </li>
+            {upcoming.map((item, idx) => (
+              <li key={`${item.application._id}-${item.reason}-${idx}`}>
+                <button
+                  type="button"
+                  className="today-row"
+                  onClick={() => onOpenCard(item.application)}
+                >
+                  <span className="today-row-main">
+                    <span className="today-company">{item.application.company}</span>
+                    <span className="today-role">
+                      {item.application.role} — {item.reason}
+                    </span>
+                  </span>
+                  <span className={`today-due ${item.overdue ? 'is-overdue' : ''}`}>
+                    {item.overdue
+                      ? `${Math.abs(item.daysLeft)}d overdue`
+                      : item.daysLeft === 0
+                        ? 'Today'
+                        : `in ${item.daysLeft}d`}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {upcoming.length === 0 && (
+            <p style={{ color: 'var(--ink-secondary)', marginTop: '12px' }}>
               No overdue follow-ups or deadlines in the next 7 days.
             </p>
-          ) : (
-            <ul className="today-list">
-              {upcoming.map((item, idx) => (
-                <li key={`${item.application._id}-${item.reason}-${idx}`}>
-                  <button
-                    type="button"
-                    className="today-row"
-                    onClick={() => onOpenCard(item.application)}
-                  >
-                    <span className="today-row-main">
-                      <span className="today-company">{item.application.company}</span>
-                      <span className="today-role">
-                        {item.application.role} — {item.reason}
-                      </span>
-                    </span>
-                    <span className={`today-due ${item.overdue ? 'is-overdue' : ''}`}>
-                      {item.overdue
-                        ? `${Math.abs(item.daysLeft)}d overdue`
-                        : item.daysLeft === 0
-                          ? 'Today'
-                          : `in ${item.daysLeft}d`}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
           )}
 
           <div className="avg-days-callout">

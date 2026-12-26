@@ -5,9 +5,18 @@ import { useToast } from '../context/ToastContext';
 import * as authApi from '../api/auth';
 
 export default function Settings() {
-  const { user, refreshUser } = useAuth();
+  const { user, setUser, refreshUser } = useAuth();
   const { theme, setTheme } = useTheme();
   const { addToast } = useToast();
+
+  const [weeklyApplications, setWeeklyApplications] = useState(
+    String(user?.goals?.weeklyApplications ?? 0)
+  );
+  const [weeklyProblems, setWeeklyProblems] = useState(
+    String(user?.goals?.weeklyProblems ?? 0)
+  );
+  const [goalsError, setGoalsError] = useState('');
+  const [savingGoals, setSavingGoals] = useState(false);
 
   const [exporting, setExporting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -15,6 +24,55 @@ export default function Settings() {
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const deleteDialogRef = useRef(null);
+
+  useEffect(() => {
+    setWeeklyApplications(String(user?.goals?.weeklyApplications ?? 0));
+    setWeeklyProblems(String(user?.goals?.weeklyProblems ?? 0));
+  }, [user?.goals?.weeklyApplications, user?.goals?.weeklyProblems]);
+
+  async function handleSaveGoals(e) {
+    e.preventDefault();
+    setGoalsError('');
+
+    const appsVal = Number(weeklyApplications);
+    const probsVal = Number(weeklyProblems);
+
+    if (
+      weeklyApplications.trim() === '' ||
+      !Number.isInteger(appsVal) ||
+      appsVal < 0 ||
+      appsVal > 100
+    ) {
+      setGoalsError('Weekly applications goal must be a whole number between 0 and 100.');
+      return;
+    }
+
+    if (
+      weeklyProblems.trim() === '' ||
+      !Number.isInteger(probsVal) ||
+      probsVal < 0 ||
+      probsVal > 100
+    ) {
+      setGoalsError('Weekly DSA problems goal must be a whole number between 0 and 100.');
+      return;
+    }
+
+    setSavingGoals(true);
+    try {
+      const res = await authApi.updateGoals({
+        weeklyApplications: appsVal,
+        weeklyProblems: probsVal,
+      });
+      if (res?.user) {
+        setUser(res.user);
+      }
+      addToast({ message: 'Weekly goals updated.' });
+    } catch (err) {
+      setGoalsError(err?.message || 'Failed to update weekly goals.');
+    } finally {
+      setSavingGoals(false);
+    }
+  }
 
   useEffect(() => {
     const dialog = deleteDialogRef.current;
@@ -112,9 +170,55 @@ export default function Settings() {
       </section>
 
       <section className="settings-section">
+        <h2>Weekly goals</h2>
+        <p style={{ color: 'var(--ink-secondary)', marginTop: 0 }}>
+          Set weekly targets from 0 to 100. Set a target to 0 to hide its progress bar.
+        </p>
+        {goalsError && (
+          <div className="inline-alert inline-alert-error" role="alert">
+            {goalsError}
+          </div>
+        )}
+        <form onSubmit={handleSaveGoals} style={{ display: 'grid', gap: '12px' }} noValidate>
+          <div className="form-grid-2">
+            <div className="field">
+              <label htmlFor="goal-weekly-apps">Weekly applications</label>
+              <input
+                id="goal-weekly-apps"
+                type="number"
+                min={0}
+                max={100}
+                step={1}
+                value={weeklyApplications}
+                onChange={(e) => setWeeklyApplications(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="goal-weekly-problems">Weekly DSA problems</label>
+              <input
+                id="goal-weekly-problems"
+                type="number"
+                min={0}
+                max={100}
+                step={1}
+                value={weeklyProblems}
+                onChange={(e) => setWeeklyProblems(e.target.value)}
+              />
+            </div>
+          </div>
+          <div>
+            <button type="submit" className="btn btn-primary" disabled={savingGoals}>
+              {savingGoals ? 'Saving...' : 'Save goals'}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="settings-section">
         <h2>Your data</h2>
         <p style={{ color: 'var(--ink-secondary)', marginTop: 0 }}>
-          Download a complete JSON copy of your profile, applications, stage history, and contacts.
+          Download a complete JSON copy of your profile, applications, stage history, contacts,
+          DSA problems, and review history.
         </p>
         <button
           type="button"
@@ -129,18 +233,19 @@ export default function Settings() {
       <section className="settings-section">
         <h2>Privacy note</h2>
         <p style={{ color: 'var(--ink-secondary)', margin: 0 }}>
-          LaunchPad stores your name, email address, bcrypt-hashed password, and the job
-          applications, notes, stage history, and contacts you enter in MongoDB. Your session token
-          lives in an httpOnly cookie and is never stored in localStorage; only UI preferences
-          (theme and list filters) are saved locally in your browser.
+          LaunchPad stores your name, email address, bcrypt-hashed password, weekly goals, job
+          applications (notes, stage history, contacts), and DSA problems (notes, approach, review
+          history) in MongoDB. Your session token lives in an httpOnly cookie and is never stored
+          in localStorage; only UI preferences (theme, tab, and list filters) are saved locally in
+          your browser.
         </p>
       </section>
 
       <section className="settings-section">
         <h2>Delete account</h2>
         <p style={{ color: 'var(--ink-secondary)', marginTop: 0 }}>
-          Permanently delete your account and every application associated with it. This action
-          cannot be undone.
+          Permanently delete your account, every application, and every DSA problem associated
+          with it. This action cannot be undone.
         </p>
         <button
           type="button"

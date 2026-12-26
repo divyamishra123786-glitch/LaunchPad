@@ -39,3 +39,10 @@ export function deleteAccount({ password }) {
     body: { password },
   });
 }
+
+export function updateGoals({ weeklyApplications, weeklyProblems }) {
+  return apiRequest('/api/me/goals', {
+    method: 'PATCH',
+    body: { weeklyApplications, weeklyProblems },
+  });
+}
