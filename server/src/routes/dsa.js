@@ -1,13 +1,16 @@
 const express = require('express');
 const { Problem, normalizeTitle } = require('../models/Problem');
+const AppError = require('../utils/AppError');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { escapeRegex } = require('../utils/regex');
 const { assertProblemLimit } = require('../utils/limits');
 const { todayUtcDateString } = require('../utils/dateStrings');
 const { initialReviewState } = require('../utils/srs');
+const { idParamSchema } = require('../schemas/common');
 const {
   createProblemSchema,
+  updateProblemSchema,
   listProblemsQuerySchema,
 } = require('../schemas/dsa');
 
@@ -155,6 +158,79 @@ router.post('/problems', validate({ body: createProblemSchema }), async (req, re
     });
 
     return res.status(201).json({ problem: problem.toJSON() });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.get('/problems/:id', validate({ params: idParamSchema }), async (req, res, next) => {
+  try {
+    const problem = await Problem.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+
+    if (!problem) {
+      throw new AppError(404, 'NOT_FOUND', 'Problem not found');
+    }
+
+    res.status(200).json({ problem: problem.toJSON() });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.patch(
+  '/problems/:id',
+  validate({ params: idParamSchema, body: updateProblemSchema }),
+  async (req, res, next) => {
+    try {
+      const updateOps = { $set: {}, $unset: {} };
+      for (const [key, value] of Object.entries(req.body)) {
+        if (value === null) {
+          updateOps.$unset[key] = 1;
+        } else {
+          updateOps.$set[key] = value;
+        }
+      }
+
+      if (typeof req.body.title === 'string') {
+        updateOps.$set.normalizedTitle = normalizeTitle(req.body.title);
+      }
+
+      const mongoUpdate = {};
+      if (Object.keys(updateOps.$set).length > 0) mongoUpdate.$set = updateOps.$set;
+      if (Object.keys(updateOps.$unset).length > 0) mongoUpdate.$unset = updateOps.$unset;
+
+      const problem = await Problem.findOneAndUpdate(
+        { _id: req.params.id, userId: req.user._id },
+        Object.keys(mongoUpdate).length > 0 ? mongoUpdate : { $set: {} },
+        { new: true, runValidators: true }
+      );
+
+      if (!problem) {
+        throw new AppError(404, 'NOT_FOUND', 'Problem not found');
+      }
+
+      res.status(200).json({ problem: problem.toJSON() });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+router.delete('/problems/:id', validate({ params: idParamSchema }), async (req, res, next) => {
+  try {
+    const problem = await Problem.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+
+    if (!problem) {
+      throw new AppError(404, 'NOT_FOUND', 'Problem not found');
+    }
+
+    res.status(200).json({ message: 'Problem deleted' });
   } catch (err) {
     return next(err);
   }
