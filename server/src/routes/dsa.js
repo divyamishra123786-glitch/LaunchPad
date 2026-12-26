@@ -7,6 +7,7 @@ const { escapeRegex } = require('../utils/regex');
 const { assertProblemLimit } = require('../utils/limits');
 const { todayUtcDateString, addDays, diffDays } = require('../utils/dateStrings');
 const { initialReviewState, applyReviewGrade, previewIntervals } = require('../utils/srs');
+const { computeDsaInsights } = require('../utils/dsaInsights');
 const { idParamSchema } = require('../schemas/common');
 const {
   createProblemSchema,
@@ -71,6 +72,17 @@ router.get('/due', validate({ query: onDateQuerySchema }), async (req, res, next
       overdueCount,
       items: enriched.slice(0, 50),
     });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.get('/insights', validate({ query: onDateQuerySchema }), async (req, res, next) => {
+  try {
+    const onDate = req.query.on || todayUtcDateString();
+    const problems = await Problem.find({ userId: req.user._id }).lean();
+    const insights = computeDsaInsights(problems, onDate);
+    res.status(200).json({ on: onDate, ...insights });
   } catch (err) {
     return next(err);
   }
