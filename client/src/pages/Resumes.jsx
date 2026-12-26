@@ -5,6 +5,7 @@ import { readPref, writePref } from '../lib/storage';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 import { ListSkeleton } from '../components/Skeletons';
+import ResumeCompareTab from '../components/ResumeCompareTab';
 
 const TABS = [
   { id: 'versions', label: 'Versions' },
@@ -377,7 +378,9 @@ export default function Resumes({
         </>
       )}
 
-      {!loading && !error && activeTab === 'compare' && compareSlot && compareSlot(resumes)}
+      {!loading && !error && activeTab === 'compare' && (
+        <ResumeCompareTab resumes={resumes} />
+      )}
       {!loading && !error && activeTab === 'performance' && performanceSlot && performanceSlot()}
       {!loading &&
         !error &&
