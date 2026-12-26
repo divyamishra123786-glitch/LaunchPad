@@ -5,14 +5,15 @@ const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { escapeRegex } = require('../utils/regex');
 const { assertProblemLimit } = require('../utils/limits');
-const { todayUtcDateString, addDays } = require('../utils/dateStrings');
-const { initialReviewState, applyReviewGrade } = require('../utils/srs');
+const { todayUtcDateString, addDays, diffDays } = require('../utils/dateStrings');
+const { initialReviewState, applyReviewGrade, previewIntervals } = require('../utils/srs');
 const { idParamSchema } = require('../schemas/common');
 const {
   createProblemSchema,
   updateProblemSchema,
   listProblemsQuerySchema,
   reviewProblemSchema,
+  onDateQuerySchema,
 } = require('../schemas/dsa');
 
 const router = express.Router();
@@ -24,6 +25,56 @@ const SORT_FIELD_MAP = {
   title: 'normalizedTitle',
   nextReview: 'review.nextReviewOn',
 };
+
+const DIFFICULTY_RANK = {
+  hard: 3,
+  medium: 2,
+  easy: 1,
+};
+
+router.get('/due', validate({ query: onDateQuerySchema }), async (req, res, next) => {
+  try {
+    const onDate = req.query.on || todayUtcDateString();
+    const docs = await Problem.find({
+      userId: req.user._id,
+      'review.nextReviewOn': { $lte: onDate },
+    }).lean();
+
+    const enriched = docs.map((doc) => {
+      const daysOverdue = diffDays(onDate, doc.review.nextReviewOn);
+      const { __v, normalizedTitle, ...cleanProblem } = doc;
+      return {
+        problem: cleanProblem,
+        daysOverdue,
+        intervals: previewIntervals(doc),
+      };
+    });
+
+    enriched.sort((a, b) => {
+      if (b.daysOverdue !== a.daysOverdue) {
+        return b.daysOverdue - a.daysOverdue;
+      }
+      const rankA = DIFFICULTY_RANK[a.problem.difficulty] || 2;
+      const rankB = DIFFICULTY_RANK[b.problem.difficulty] || 2;
+      if (rankB !== rankA) {
+        return rankB - rankA;
+      }
+      return String(a.problem.title).localeCompare(String(b.problem.title));
+    });
+
+    const dueCount = enriched.length;
+    const overdueCount = enriched.filter((item) => item.daysOverdue > 0).length;
+
+    res.status(200).json({
+      on: onDate,
+      dueCount,
+      overdueCount,
+      items: enriched.slice(0, 50),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
 
 router.get('/problems', validate({ query: listProblemsQuerySchema }), async (req, res, next) => {
   try {
