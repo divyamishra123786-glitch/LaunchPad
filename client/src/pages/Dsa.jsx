@@ -1,5 +1,9 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import * as dsaApi from '../api/dsa';
+import { useToast } from '../context/ToastContext';
 import { readPref, writePref } from '../lib/storage';
+import QuickLog from '../components/QuickLog';
+import DsaTodayTab from '../components/DsaTodayTab';
 
 const TABS = [
   { id: 'today', label: 'Today' },
@@ -7,18 +11,38 @@ const TABS = [
   { id: 'insights', label: 'Insights' },
 ];
 
-export default function Dsa({
-  quickLogSlot,
-  todaySlot,
-  problemsSlot,
-  insightsSlot,
-}) {
+export default function Dsa({ quickLogRef, problemsSlot, insightsSlot }) {
+  const { addToast } = useToast();
   const [activeTab, setActiveTab] = useState(() => readPref('dsaTab', 'today'));
+  const [refreshSignal, setRefreshSignal] = useState(0);
+  const [selectedProblemId, setSelectedProblemId] = useState(null);
+
+  const bumpRefresh = useCallback(() => {
+    setRefreshSignal((n) => n + 1);
+  }, []);
 
   function selectTab(id) {
     setActiveTab(id);
     writePref('dsaTab', id);
   }
+
+  const handleQuickCreate = useCallback(
+    async (payload) => {
+      const res = await dsaApi.createProblem(payload);
+      if (res?.problem) {
+        addToast({ message: `Logged ${res.problem.title}` });
+        bumpRefresh();
+      }
+      return res;
+    },
+    [addToast, bumpRefresh]
+  );
+
+  const handleOpenExisting = useCallback((id) => {
+    setSelectedProblemId(id);
+    setActiveTab('problems');
+    writePref('dsaTab', 'problems');
+  }, []);
 
   return (
     <div className="page-container">
@@ -26,7 +50,11 @@ export default function Dsa({
         <h1 className="page-title">DSA Tracker</h1>
       </header>
 
-      {quickLogSlot}
+      <QuickLog
+        inputRef={quickLogRef}
+        onCreate={handleQuickCreate}
+        onOpenExisting={handleOpenExisting}
+      />
 
       <div className="dsa-tabs" role="tablist" aria-label="DSA sections">
         {TABS.map((tab) => (
@@ -44,9 +72,22 @@ export default function Dsa({
       </div>
 
       <div role="tabpanel">
-        {activeTab === 'today' && todaySlot}
-        {activeTab === 'problems' && problemsSlot}
-        {activeTab === 'insights' && insightsSlot}
+        {activeTab === 'today' && (
+          <DsaTodayTab
+            refreshSignal={refreshSignal}
+            onReviewed={bumpRefresh}
+            onOpenProblem={handleOpenExisting}
+          />
+        )}
+        {activeTab === 'problems' &&
+          problemsSlot &&
+          problemsSlot({
+            refreshSignal,
+            bumpRefresh,
+            selectedProblemId,
+            setSelectedProblemId,
+          })}
+        {activeTab === 'insights' && insightsSlot && insightsSlot({ refreshSignal })}
       </div>
     </div>
   );
