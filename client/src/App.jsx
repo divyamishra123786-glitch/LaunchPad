@@ -32,6 +32,7 @@ import Dashboard from './pages/Dashboard';
 import Dsa from './pages/Dsa';
 import Resumes from './pages/Resumes';
 import Prep from './pages/Prep';
+import Capture from './pages/Capture';
 import Settings from './pages/Settings';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -311,6 +312,10 @@ function AuthenticatedWorkspace() {
             }
           />
           <Route path="/prep" element={<Prep />} />
+          <Route
+            path="/capture"
+            element={<Capture onCreated={upsertLocal} />}
+          />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -401,6 +406,7 @@ export default function App() {
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
+              <Route path="/capture" element={<Capture />} />
               <Route
                 path="/*"
                 element={
