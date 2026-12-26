@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline — LaunchPad</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #ffffff;
+        color: #0b0b0c;
+        display: flex;
+        min-height: 100vh;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      @media (prefers-color-scheme: dark) {
+        body { background: #0b0b0c; color: #f4f4f1; }
+      }
+      main {
+        max-width: 440px;
+        border-top: 2px solid #ff4a00;
+        padding-top: 20px;
+      }
+      h1 { margin: 0 0 10px; font-size: 1.5rem; }
+      p { margin: 0 0 18px; line-height: 1.5; opacity: 0.8; }
+      button {
+        padding: 10px 16px;
+        font: inherit;
+        font-weight: 600;
+        background: #ff4a00;
+        color: #ffffff;
+        border: none;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You are offline</h1>
+      <p>
+        LaunchPad cannot reach the server right now. Authenticated data and API
+        actions are never cached offline for your security.
+      </p>
+      <button type="button" onclick="window.location.reload()">Try again</button>
+    </main>
+  </body>
+</html>
