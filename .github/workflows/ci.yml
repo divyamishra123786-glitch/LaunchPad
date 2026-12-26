@@ -31,3 +31,9 @@ jobs:
 
       - name: Build client
         run: npm --prefix client run build
+
+      - name: Check client bundle size
+        run: npm run size
+
+      - name: Run end-to-end API smoke test
+        run: npm run smoke
