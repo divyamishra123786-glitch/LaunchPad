@@ -57,3 +57,30 @@ export function getUpcoming(days = 14) {
 export function getStats() {
   return apiRequest('/api/applications/stats');
 }
+
+export function saveMatchReport(id, report) {
+  return apiRequest(`/api/applications/${id}/match-reports`, {
+    method: 'POST',
+    body: report,
+  });
+}
+
+export function addRound(id, round) {
+  return apiRequest(`/api/applications/${id}/rounds`, {
+    method: 'POST',
+    body: round,
+  });
+}
+
+export function updateRound(id, roundId, round) {
+  return apiRequest(`/api/applications/${id}/rounds/${roundId}`, {
+    method: 'PATCH',
+    body: round,
+  });
+}
+
+export function deleteRound(id, roundId) {
+  return apiRequest(`/api/applications/${id}/rounds/${roundId}`, {
+    method: 'DELETE',
+  });
+}

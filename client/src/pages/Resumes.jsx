@@ -7,6 +7,7 @@ import EmptyState from '../components/EmptyState';
 import { ListSkeleton } from '../components/Skeletons';
 import ResumeCompareTab from '../components/ResumeCompareTab';
 import ResumePerformanceTab from '../components/ResumePerformanceTab';
+import ResumeMatchTab from '../components/ResumeMatchTab';
 
 const TABS = [
   { id: 'versions', label: 'Versions' },
@@ -383,11 +384,13 @@ export default function Resumes({
         <ResumeCompareTab resumes={resumes} />
       )}
       {!loading && !error && activeTab === 'performance' && <ResumePerformanceTab />}
-      {!loading &&
-        !error &&
-        activeTab === 'match' &&
-        matchSlot &&
-        matchSlot(resumes, applications, onApplicationUpdated)}
+      {!loading && !error && activeTab === 'match' && (
+        <ResumeMatchTab
+          resumes={resumes}
+          applications={applications}
+          onApplicationUpdated={onApplicationUpdated}
+        />
+      )}
 
       <ConfirmDialog
         open={confirmDeleteOpen}
