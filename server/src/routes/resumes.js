@@ -103,6 +103,70 @@ router.post('/', validate({ body: createResumeSchema }), async (req, res, next) 
   }
 });
 
+function pct(num, denom) {
+  if (!denom || denom <= 0) return 0;
+  return Number(((num / denom) * 100).toFixed(1));
+}
+
+router.get('/performance', async (req, res, next) => {
+  try {
+    const [resumes, applications] = await Promise.all([
+      Resume.find({ userId: req.user._id }).sort({ isDefault: -1, updatedAt: -1 }).lean(),
+      Application.find(
+        { userId: req.user._id, resumeId: { $ne: null } },
+        { resumeId: 1, stageHistory: 1 }
+      ).lean(),
+    ]);
+
+    const buckets = new Map();
+    for (const r of resumes) {
+      buckets.set(String(r._id), {
+        resumeId: String(r._id),
+        name: r.name,
+        targetRole: r.targetRole || '',
+        isDefault: Boolean(r.isDefault),
+        applications: 0,
+        reached: { oa: 0, interview: 0, offer: 0 },
+      });
+    }
+
+    for (const app of applications) {
+      const key = app.resumeId ? String(app.resumeId) : null;
+      if (!key || !buckets.has(key)) continue;
+      const bucket = buckets.get(key);
+      bucket.applications += 1;
+
+      const stages = new Set((app.stageHistory || []).map((h) => h.status));
+      if (stages.has('oa')) bucket.reached.oa += 1;
+      if (stages.has('interview')) bucket.reached.interview += 1;
+      if (stages.has('offer')) bucket.reached.offer += 1;
+    }
+
+    const items = [...buckets.values()].map((b) => {
+      if (b.applications >= 5) {
+        return {
+          ...b,
+          rates: {
+            oaRate: pct(b.reached.oa, b.applications),
+            interviewRate: pct(b.reached.interview, b.applications),
+            offerRate: pct(b.reached.offer, b.applications),
+          },
+          note: null,
+        };
+      }
+      return {
+        ...b,
+        rates: null,
+        note: 'Not enough data yet (minimum 5 applications required)',
+      };
+    });
+
+    res.status(200).json({ items });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 router.get('/:id', validate({ params: idParamSchema }), async (req, res, next) => {
   try {
     const resume = await Resume.findOne({
