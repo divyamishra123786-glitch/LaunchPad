@@ -6,8 +6,12 @@ const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { escapeRegex } = require('../utils/regex');
 const { computeApplicationStats } = require('../utils/stats');
-const { assertApplicationLimit, assertContactLimit } = require('../utils/limits');
-const { idParamSchema, contactParamSchema } = require('../schemas/common');
+const {
+  assertApplicationLimit,
+  assertContactLimit,
+  assertRoundLimit,
+} = require('../utils/limits');
+const { idParamSchema, contactParamSchema, roundParamSchema } = require('../schemas/common');
 const {
   createApplicationSchema,
   updateApplicationSchema,
@@ -16,6 +20,8 @@ const {
   contactCreateSchema,
   upcomingQuerySchema,
   matchReportCreateSchema,
+  createRoundSchema,
+  updateRoundSchema,
 } = require('../schemas/application');
 
 const router = express.Router();
@@ -408,6 +414,95 @@ router.post(
 
       await application.save();
       res.status(201).json({ application: application.toJSON() });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+router.post(
+  '/:id/rounds',
+  validate({ params: idParamSchema, body: createRoundSchema }),
+  async (req, res, next) => {
+    try {
+      const application = await Application.findOne({
+        _id: req.params.id,
+        userId: req.user._id,
+      });
+
+      if (!application) {
+        throw new AppError(404, 'NOT_FOUND', 'Application not found');
+      }
+
+      assertRoundLimit(application);
+      application.rounds.push(req.body);
+      await application.save();
+
+      res.status(201).json({ application: application.toJSON() });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+router.patch(
+  '/:id/rounds/:roundId',
+  validate({ params: roundParamSchema, body: updateRoundSchema }),
+  async (req, res, next) => {
+    try {
+      const application = await Application.findOne({
+        _id: req.params.id,
+        userId: req.user._id,
+      });
+
+      if (!application) {
+        throw new AppError(404, 'NOT_FOUND', 'Application not found');
+      }
+
+      const round = application.rounds.id(req.params.roundId);
+      if (!round) {
+        throw new AppError(404, 'NOT_FOUND', 'Round not found');
+      }
+
+      for (const [key, value] of Object.entries(req.body)) {
+        if (value === null) {
+          round[key] = key === 'notes' ? '' : undefined;
+        } else {
+          round[key] = value;
+        }
+      }
+
+      await application.save();
+      res.status(200).json({ application: application.toJSON() });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+router.delete(
+  '/:id/rounds/:roundId',
+  validate({ params: roundParamSchema }),
+  async (req, res, next) => {
+    try {
+      const application = await Application.findOne({
+        _id: req.params.id,
+        userId: req.user._id,
+      });
+
+      if (!application) {
+        throw new AppError(404, 'NOT_FOUND', 'Application not found');
+      }
+
+      const round = application.rounds.id(req.params.roundId);
+      if (!round) {
+        throw new AppError(404, 'NOT_FOUND', 'Round not found');
+      }
+
+      round.deleteOne();
+      await application.save();
+
+      res.status(200).json({ application: application.toJSON() });
     } catch (err) {
       return next(err);
     }

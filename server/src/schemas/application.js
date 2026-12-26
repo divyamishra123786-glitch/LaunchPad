@@ -4,6 +4,9 @@ const {
   WORK_MODES,
   STATUSES,
   PRIORITIES,
+  ROUND_KINDS,
+  ROUND_MODES,
+  ROUND_OUTCOMES,
 } = require('../models/Application');
 const { objectIdSchema } = require('./common');
 
@@ -205,6 +208,42 @@ const matchReportCreateSchema = z
   })
   .strict();
 
+const createRoundSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, 'Round name is required')
+      .max(60, 'Round name must be at most 60 characters'),
+    kind: z.enum(ROUND_KINDS).default('technical'),
+    scheduledAt: dateInputSchema.optional(),
+    mode: z.enum(ROUND_MODES).default('online'),
+    notes: z.string().trim().max(2000, 'Notes must be at most 2000 characters').optional(),
+    outcome: z.enum(ROUND_OUTCOMES).default('pending'),
+  })
+  .strict();
+
+const updateRoundSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, 'Round name cannot be empty')
+      .max(60, 'Round name must be at most 60 characters')
+      .optional(),
+    kind: z.enum(ROUND_KINDS).optional(),
+    scheduledAt: dateInputSchema.nullable().optional(),
+    mode: z.enum(ROUND_MODES).optional(),
+    notes: z
+      .string()
+      .trim()
+      .max(2000, 'Notes must be at most 2000 characters')
+      .nullable()
+      .optional(),
+    outcome: z.enum(ROUND_OUTCOMES).optional(),
+  })
+  .strict();
+
 module.exports = {
   httpUrlSchema,
   dateInputSchema,
@@ -216,4 +255,6 @@ module.exports = {
   statusChangeSchema,
   upcomingQuerySchema,
   matchReportCreateSchema,
+  createRoundSchema,
+  updateRoundSchema,
 };

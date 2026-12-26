@@ -71,6 +71,47 @@ const stageHistorySchema = new mongoose.Schema(
   { _id: true }
 );
 
+const ROUND_KINDS = ['oa', 'technical', 'hr', 'managerial', 'onsite', 'other'];
+const ROUND_MODES = ['online', 'onsite'];
+const ROUND_OUTCOMES = ['pending', 'passed', 'failed', 'unknown'];
+
+const roundSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+      minlength: 1,
+      maxlength: 60,
+    },
+    kind: {
+      type: String,
+      enum: ROUND_KINDS,
+      default: 'technical',
+    },
+    scheduledAt: {
+      type: Date,
+    },
+    mode: {
+      type: String,
+      enum: ROUND_MODES,
+      default: 'online',
+    },
+    notes: {
+      type: String,
+      trim: true,
+      maxlength: 2000,
+      default: '',
+    },
+    outcome: {
+      type: String,
+      enum: ROUND_OUTCOMES,
+      default: 'pending',
+    },
+  },
+  { _id: true }
+);
+
 const matchReportSchema = new mongoose.Schema(
   {
     at: {
@@ -199,6 +240,10 @@ const applicationSchema = new mongoose.Schema(
       type: [matchReportSchema],
       default: [],
     },
+    rounds: {
+      type: [roundSchema],
+      default: [],
+    },
     notes: {
       type: String,
       trim: true,
@@ -243,4 +288,7 @@ module.exports = {
   WORK_MODES,
   STATUSES,
   PRIORITIES,
+  ROUND_KINDS,
+  ROUND_MODES,
+  ROUND_OUTCOMES,
 };

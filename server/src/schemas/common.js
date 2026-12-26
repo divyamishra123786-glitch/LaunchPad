@@ -18,8 +18,16 @@ const contactParamSchema = z
   })
   .strict();
 
+const roundParamSchema = z
+  .object({
+    id: objectIdSchema,
+    roundId: objectIdSchema,
+  })
+  .strict();
+
 module.exports = {
   objectIdSchema,
   idParamSchema,
   contactParamSchema,
+  roundParamSchema,
 };
