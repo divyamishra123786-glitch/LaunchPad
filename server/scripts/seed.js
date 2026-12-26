@@ -5,6 +5,11 @@ const { connectDB, disconnectDB } = require('../src/db');
 const User = require('../src/models/User');
 const { Application } = require('../src/models/Application');
 const { Problem, normalizeTitle } = require('../src/models/Problem');
+const { Resume, normalizeResumeName } = require('../src/models/Resume');
+const { Question } = require('../src/models/Question');
+const { Story } = require('../src/models/Story');
+const { MockRound } = require('../src/models/MockRound');
+const { STARTER_QUESTIONS } = require('../src/data/starterQuestions');
 const { todayUtcDateString, addDays } = require('../src/utils/dateStrings');
 
 const DEMO_USER = {
@@ -257,6 +262,137 @@ function buildSeedProblems(userId) {
   });
 }
 
+function buildSeedResumes(userId) {
+  const baseText = [
+    'Alex Rivera',
+    'alex@example.com | https://github.com/alexrivera | https://linkedin.com/in/alexrivera',
+    '',
+    'Education',
+    'B.S. Computer Science, State University (2023 - 2027) | GPA 3.8',
+    '',
+    'Skills',
+    'Languages: JavaScript, TypeScript, Python, SQL, C++',
+    'Frameworks: Node.js, Express, React, Next.js',
+    'Databases: MongoDB, PostgreSQL, Redis',
+    'Tools: Git, Docker, Linux, GitHub Actions, CI/CD',
+    '',
+    'Experience',
+    '- Built REST APIs with Express and PostgreSQL serving 1,200 daily student requests with 99.9% uptime.',
+    '- Reduced database query latency by 42% by adding composite B-tree indexes and caching hot lookups.',
+    '',
+    'Projects',
+    '- LaunchPad: Designed a full-stack placement tracker with React, Node.js, MongoDB, and automated CI tests (130+ cases).',
+    '- Distributed Rate Limiter: Implemented sliding-window throttling in Redis handling 5k req/sec in load tests.',
+  ].join('\n');
+
+  const fullStackText = baseText.replace(
+    'Languages: JavaScript, TypeScript, Python, SQL, C++',
+    'Languages: TypeScript, JavaScript, Python, HTML, CSS, SQL'
+  ) + '\n- Shipped accessible React UI components meeting WCAG AA contrast and keyboard navigation standards.';
+
+  const frontendText = baseText
+    .replace('Distributed Rate Limiter: Implemented sliding-window throttling in Redis handling 5k req/sec in load tests.', 'Design System Kit: Built 24 reusable accessible React components with CSS custom properties and Vitest coverage.')
+    .replace('Languages: JavaScript, TypeScript, Python, SQL, C++', 'Languages: JavaScript, TypeScript, HTML, CSS');
+
+  return [
+    {
+      userId,
+      name: 'Backend SWE v3',
+      normalizedName: normalizeResumeName('Backend SWE v3'),
+      targetRole: 'Backend Software Engineer Intern',
+      content: baseText,
+      notes: 'Default resume tailored for distributed systems and backend roles.',
+      tags: ['backend', 'node', 'default'],
+      isDefault: true,
+    },
+    {
+      userId,
+      name: 'Full Stack v2',
+      normalizedName: normalizeResumeName('Full Stack v2'),
+      targetRole: 'Full Stack Engineer',
+      content: fullStackText,
+      notes: 'Emphasizes React, accessibility, and end-to-end delivery.',
+      tags: ['fullstack', 'react'],
+      isDefault: false,
+    },
+    {
+      userId,
+      name: 'Frontend Intern v1',
+      normalizedName: normalizeResumeName('Frontend Intern v1'),
+      targetRole: 'Frontend Engineer Intern',
+      content: frontendText,
+      notes: 'Highlights UI engineering, design systems, and Vitest.',
+      tags: ['frontend', 'ui'],
+      isDefault: false,
+    },
+  ];
+}
+
+function buildSeedStories(userId, behavioralQuestionIds) {
+  const specs = [
+    {
+      title: 'Fixing slow MongoDB list query',
+      situation: 'Our student tracker list view slowed past 1.8s once accounts passed 1,500 records.',
+      task: 'Bring p95 response time under 150ms without adding a separate search cluster.',
+      action: 'Profiled query plans with explain(), added compound indexes on userId and updatedAt, and switched to cursor-friendly pagination.',
+      result: 'Cut p95 latency by 88% (from 1,800ms to 210ms then 95ms) and eliminated full collection scans.',
+      competencies: ['ownership', 'initiative', 'learning'],
+      project: 'LaunchPad',
+    },
+    {
+      title: 'Resolving API contract disagreement',
+      situation: 'Two teammates disagreed on whether to expose status changes inside PATCH or a dedicated endpoint.',
+      task: 'Ship the Sprint 2 API on schedule while keeping audit history consistent.',
+      action: 'Wrote a short 1-page RFC comparing invariants, gathered feedback, and built a dedicated POST /status route with automated tests.',
+      result: 'Prevented 100% of illegal stage transitions and reduced PR review time by 35%.',
+      competencies: ['conflict', 'communication', 'teamwork'],
+      project: 'LaunchPad',
+    },
+    {
+      title: 'Recovering from a missed hackathon deadline',
+      situation: 'Our team tried to integrate 4 external APIs in 24 hours and slipped past feature freeze.',
+      task: 'Deliver a stable working demo in the final 4 hours.',
+      action: 'Owned the slip openly, cut 2 non-essential integrations, wrote a fallback mock adapter, and rehearsed the demo script.',
+      result: 'Shipped a bug-free demo on time and placed top 5 out of 48 teams.',
+      competencies: ['failure', 'deadline', 'leadership'],
+      project: 'Campus Hackathon',
+    },
+    {
+      title: 'Unblocking a teammate on React accessibility',
+      situation: 'A peer was stuck making our modal dialog trap focus for keyboard users.',
+      task: 'Help them finish without taking over their ticket.',
+      action: 'Paired for 30 minutes to switch to native <dialog>, walked through aria-labelledby and Esc handling, and shared 3 test examples.',
+      result: 'Teammate merged the PR the same day with 100% passing keyboard tests.',
+      competencies: ['teamwork', 'communication'],
+      project: 'Design System Kit',
+    },
+    {
+      title: 'Automating CI checks for student club',
+      situation: 'Three broken deploys hit main during exam week because tests were run manually.',
+      task: 'Stop regressions before merges without slowing contributors down.',
+      action: 'Added a GitHub Actions workflow running unit tests and production builds on every pull request in under 2 minutes.',
+      result: 'Zero broken main deploys across 14 consecutive weeks and 40+ PRs.',
+      competencies: ['ownership', 'initiative'],
+      project: 'Club Portal',
+    },
+    {
+      title: 'Learning Redis internals under pressure',
+      situation: 'Our API lab project needed distributed rate limiting in 3 days.',
+      task: 'Implement accurate per-IP throttling with minimal memory overhead.',
+      action: 'Read Redis sorted-set docs, built a sliding-window prototype, and benchmarked memory with 10k simulated clients.',
+      result: 'Sustained 5,000 req/sec under 18MB RAM with less than 2ms overhead.',
+      competencies: ['learning', 'deadline'],
+      project: 'Distributed Rate Limiter',
+    },
+  ];
+
+  return specs.map((s, idx) => ({
+    userId,
+    ...s,
+    linkedQuestionIds: behavioralQuestionIds[idx] ? [behavioralQuestionIds[idx]] : [],
+  }));
+}
+
 async function seed() {
   if (process.env.NODE_ENV === 'production') {
     console.error('Refusing to run seed script when NODE_ENV=production.');
@@ -277,6 +413,10 @@ async function seed() {
       await Promise.all([
         Application.deleteMany({ userId: user._id }),
         Problem.deleteMany({ userId: user._id }),
+        Resume.deleteMany({ userId: user._id }),
+        Question.deleteMany({ userId: user._id }),
+        Story.deleteMany({ userId: user._id }),
+        MockRound.deleteMany({ userId: user._id }),
       ]);
       await User.deleteOne({ _id: user._id });
     }
@@ -292,14 +432,81 @@ async function seed() {
       },
     });
 
-    const apps = buildSeedApplications(user._id);
+    const resumes = await Resume.insertMany(buildSeedResumes(user._id));
+    const defaultResume = resumes[0];
+    const fullStackResume = resumes[1];
+
+    const apps = buildSeedApplications(user._id).map((app, idx) => {
+      const linkedResumeId = idx % 3 === 0 ? fullStackResume._id : defaultResume._id;
+      const rounds =
+        app.status === 'interview' || app.status === 'offer'
+          ? [
+              {
+                name: 'Online Assessment',
+                kind: 'oa',
+                mode: 'online',
+                scheduledAt: daysFromNow(-7),
+                outcome: 'passed',
+                notes: 'Solved both coding questions cleanly.',
+              },
+              {
+                name: 'Technical Round 1',
+                kind: 'technical',
+                mode: 'online',
+                scheduledAt: daysFromNow((idx % 5) + 1),
+                outcome: 'pending',
+                notes: 'Prepare DSA + system design trade-offs.',
+              },
+            ]
+          : [];
+      const jobDescription =
+        idx < 2
+          ? 'Requirements: Strong experience with JavaScript, TypeScript, Node.js, Express, REST APIs, PostgreSQL or MongoDB, Git, and automated testing. Preferred: Docker, Redis, CI/CD, and React.'
+          : '';
+      return {
+        ...app,
+        resumeId: linkedResumeId,
+        rounds,
+        jobDescription,
+      };
+    });
+
     const problems = buildSeedProblems(user._id);
+    const today = todayUtcDateString();
+    const questionDocs = STARTER_QUESTIONS.slice(0, 24).map((item, idx) => ({
+      userId: user._id,
+      text: item.text,
+      category: item.category,
+      difficulty: item.difficulty,
+      tags: item.tags || [],
+      answer: idx < 6 ? `Draft notes for ${item.starterId}: review core trade-offs and concrete example.` : '',
+      starred: idx % 5 === 0,
+      source: 'starter',
+      starterId: item.starterId,
+      review: {
+        step: idx < 4 ? 1 : 0,
+        nextReviewOn: idx < 8 ? today : addDays(today, (idx % 6) + 1),
+        lapses: 0,
+      },
+      practiceHistory: [],
+    }));
+
+    const insertedQuestions = await Question.insertMany(questionDocs);
+    const behQuestions = insertedQuestions.filter((q) => q.category === 'behavioral');
+    const stories = buildSeedStories(
+      user._id,
+      behQuestions.map((q) => q._id)
+    );
+
     await Promise.all([
       Application.insertMany(apps),
       Problem.insertMany(problems),
+      Story.insertMany(stories),
     ]);
 
-    console.log(`Seeded ${apps.length} applications and ${problems.length} DSA problems for demo user.`);
+    console.log(
+      `Seeded ${apps.length} applications, ${problems.length} DSA problems, ${resumes.length} resumes, ${insertedQuestions.length} questions, and ${stories.length} stories for demo user.`
+    );
     console.log('Demo Login:');
     console.log(`  Email:    ${DEMO_USER.email}`);
     console.log(`  Password: ${DEMO_USER.password}`);

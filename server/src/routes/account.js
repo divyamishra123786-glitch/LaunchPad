@@ -2,6 +2,10 @@ const express = require('express');
 const User = require('../models/User');
 const { Application } = require('../models/Application');
 const { Problem } = require('../models/Problem');
+const { Resume } = require('../models/Resume');
+const { Question } = require('../models/Question');
+const { Story } = require('../models/Story');
+const { MockRound } = require('../models/MockRound');
 const AppError = require('../utils/AppError');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
@@ -43,9 +47,13 @@ router.patch(
 
 router.get('/export', requireAuth, async (req, res, next) => {
   try {
-    const [applications, problems] = await Promise.all([
+    const [applications, problems, resumes, questions, stories, mockRounds] = await Promise.all([
       Application.find({ userId: req.user._id }).sort({ createdAt: -1 }),
       Problem.find({ userId: req.user._id }).sort({ solvedOn: -1, createdAt: -1 }),
+      Resume.find({ userId: req.user._id }).sort({ isDefault: -1, updatedAt: -1 }),
+      Question.find({ userId: req.user._id }).sort({ updatedAt: -1 }),
+      Story.find({ userId: req.user._id }).sort({ updatedAt: -1 }),
+      MockRound.find({ userId: req.user._id }).sort({ startedAt: -1 }),
     ]);
 
     const payload = {
@@ -53,6 +61,10 @@ router.get('/export', requireAuth, async (req, res, next) => {
       user: req.user.toJSON(),
       applications: applications.map((doc) => doc.toJSON()),
       problems: problems.map((doc) => doc.toJSON()),
+      resumes: resumes.map((doc) => doc.toJSON()),
+      questions: questions.map((doc) => doc.toJSON()),
+      stories: stories.map((doc) => doc.toJSON()),
+      mockRounds: mockRounds.map((doc) => doc.toJSON()),
     };
 
     res.setHeader('Content-Disposition', 'attachment; filename="launchpad-export.json"');
@@ -83,6 +95,10 @@ router.delete(
       await Promise.all([
         Application.deleteMany({ userId: req.user._id }),
         Problem.deleteMany({ userId: req.user._id }),
+        Resume.deleteMany({ userId: req.user._id }),
+        Question.deleteMany({ userId: req.user._id }),
+        Story.deleteMany({ userId: req.user._id }),
+        MockRound.deleteMany({ userId: req.user._id }),
       ]);
       await User.deleteOne({ _id: req.user._id });
 
