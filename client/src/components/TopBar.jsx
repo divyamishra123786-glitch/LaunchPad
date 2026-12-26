@@ -53,6 +53,12 @@ export default function TopBar({
               Prep
             </NavLink>
             <NavLink
+              to="/calendar"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              Calendar
+            </NavLink>
+            <NavLink
               to="/settings"
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >

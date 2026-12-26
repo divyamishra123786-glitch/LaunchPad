@@ -1,0 +1,94 @@
+/* Calendar month grid + agenda */
+
+.calendar-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.calendar-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 24px;
+  align-items: start;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--rule-main);
+  border-left: 1px solid var(--rule-inner);
+}
+
+.calendar-weekday {
+  padding: 8px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  border-right: 1px solid var(--rule-inner);
+  border-bottom: 1px solid var(--rule-main);
+  text-align: left;
+}
+
+.calendar-day {
+  min-height: 84px;
+  padding: 6px;
+  border: 0;
+  border-right: 1px solid var(--rule-inner);
+  border-bottom: 1px solid var(--rule-inner);
+  background: var(--bg);
+  color: var(--ink);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.calendar-day:hover {
+  background: var(--hover-fill);
+}
+
+.calendar-day.is-outside {
+  color: var(--ink-secondary);
+}
+
+.calendar-day.is-selected {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.calendar-day.is-today .calendar-day-num {
+  color: var(--signal-text);
+  font-weight: 700;
+}
+
+.calendar-day-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.calendar-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.calendar-agenda {
+  border-top: 1px solid var(--rule-main);
+  padding-top: 14px;
+}
+
+@media (max-width: 900px) {
+  .calendar-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-day {
+    min-height: 58px;
+  }
+}

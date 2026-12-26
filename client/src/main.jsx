@@ -8,6 +8,7 @@ import './styles/sheet.css';
 import './styles/dashboard.css';
 import './styles/dsa.css';
 import './styles/resumes.css';
+import './styles/calendar.css';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(
