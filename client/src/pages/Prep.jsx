@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { readPref, writePref } from '../lib/storage';
 import PrepPracticeTab from '../components/PrepPracticeTab';
+import PrepQuestionsTab from '../components/PrepQuestionsTab';
 
 const TABS = [
   { id: 'practice', label: 'Practice' },
@@ -56,9 +57,9 @@ export default function Prep({ questionsSlot, storiesSlot, mockSlot }) {
             onReviewed={bumpFromPractice}
           />
         )}
-        {activeTab === 'questions' &&
-          questionsSlot &&
-          questionsSlot({ refreshSignal: bankRefreshSignal, bumpAll })}
+        {activeTab === 'questions' && (
+          <PrepQuestionsTab refreshSignal={bankRefreshSignal} bumpAll={bumpAll} />
+        )}
         {activeTab === 'stories' && storiesSlot && storiesSlot()}
         {activeTab === 'mock' && mockSlot && mockSlot()}
       </div>
