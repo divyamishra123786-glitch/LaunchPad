@@ -1,0 +1,131 @@
+/* Resumes Vault, Compare, Performance, and ATS Match */
+
+.resumes-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.resumes-sidebar {
+  border-top: 1px solid var(--rule-main);
+  padding-top: 12px;
+}
+
+.resume-version-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.resume-version-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--rule-inner);
+  cursor: pointer;
+}
+
+.resume-version-item:hover {
+  background: var(--hover-fill);
+}
+
+.resume-version-item.is-selected {
+  background: var(--hover-fill);
+  border-left: 2px solid var(--signal);
+  padding-left: 10px;
+}
+
+.resume-editor {
+  border-top: 1px solid var(--rule-main);
+  padding-top: 16px;
+  display: grid;
+  gap: 14px;
+}
+
+.resume-content-textarea {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  min-height: 320px;
+}
+
+/* Compare diff */
+.diff-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+
+.diff-grid {
+  border-top: 1px solid var(--rule-main);
+  border-bottom: 1px solid var(--rule-main);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.diff-hunk-row {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--rule-inner);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diff-hunk-row.is-added {
+  background: var(--hover-fill);
+  border-left: 3px solid var(--ink);
+}
+
+.diff-hunk-row.is-removed {
+  background: var(--hover-fill);
+  border-left: 3px solid var(--signal);
+  color: var(--signal-text);
+}
+
+/* ATS Match */
+.ats-score-row {
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--rule-main);
+  border-bottom: 1px solid var(--rule-main);
+  margin: 16px 0;
+}
+
+.ats-score-numeral {
+  font-family: var(--font-mono);
+  font-size: clamp(48px, 7vw, 88px);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.ats-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 16px;
+}
+
+.ats-check-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule-inner);
+}
+
+@media (max-width: 860px) {
+  .resumes-layout,
+  .ats-columns {
+    grid-template-columns: 1fr;
+  }
+}

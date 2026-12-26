@@ -41,6 +41,18 @@ export default function TopBar({
               DSA
             </NavLink>
             <NavLink
+              to="/resumes"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              Resumes
+            </NavLink>
+            <NavLink
+              to="/prep"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              Prep
+            </NavLink>
+            <NavLink
               to="/settings"
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >
@@ -119,6 +131,18 @@ export default function TopBar({
           className={({ isActive }) => `mobile-nav-link ${isActive ? 'active' : ''}`}
         >
           DSA
+        </NavLink>
+        <NavLink
+          to="/resumes"
+          className={({ isActive }) => `mobile-nav-link ${isActive ? 'active' : ''}`}
+        >
+          Resumes
+        </NavLink>
+        <NavLink
+          to="/prep"
+          className={({ isActive }) => `mobile-nav-link ${isActive ? 'active' : ''}`}
+        >
+          Prep
         </NavLink>
         <NavLink
           to="/settings"

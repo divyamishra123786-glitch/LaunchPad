@@ -466,7 +466,7 @@ dialog.modal-dialog::backdrop {
     bottom: 0;
     z-index: 35;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     background: var(--bg);
     border-top: 1px solid var(--rule-main);
   }
