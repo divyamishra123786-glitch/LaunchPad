@@ -46,3 +46,10 @@ export function updateGoals({ weeklyApplications, weeklyProblems }) {
     body: { weeklyApplications, weeklyProblems },
   });
 }
+
+export function importUserData({ mode, data }) {
+  return apiRequest('/api/import', {
+    method: 'POST',
+    body: { mode, data },
+  });
+}

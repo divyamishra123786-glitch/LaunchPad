@@ -53,9 +53,25 @@ const updateGoalsSchema = z
     'At least one goal field is required'
   );
 
+const jsonImportSchema = z
+  .object({
+    mode: z.enum(['merge', 'replace']).default('merge'),
+    data: z
+      .object({
+        applications: z.array(z.record(z.any())).max(2000).optional(),
+        problems: z.array(z.record(z.any())).max(5000).optional(),
+        resumes: z.array(z.record(z.any())).max(30).optional(),
+        questions: z.array(z.record(z.any())).max(1000).optional(),
+        stories: z.array(z.record(z.any())).max(50).optional(),
+      })
+      .passthrough(),
+  })
+  .strict();
+
 module.exports = {
   signupSchema,
   loginSchema,
   deleteAccountSchema,
   updateGoalsSchema,
+  jsonImportSchema,
 };

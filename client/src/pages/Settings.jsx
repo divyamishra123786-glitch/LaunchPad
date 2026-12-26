@@ -22,6 +22,9 @@ export default function Settings() {
   const [savingGoals, setSavingGoals] = useState(false);
 
   const [exporting, setExporting] = useState(false);
+  const [jsonImportData, setJsonImportData] = useState(null);
+  const [jsonImportMode, setJsonImportMode] = useState('merge');
+  const [importingJson, setImportingJson] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [deleteError, setDeleteError] = useState('');
@@ -159,6 +162,40 @@ export default function Settings() {
       });
     } finally {
       setExporting(false);
+    }
+  }
+
+  async function handleJsonFile(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Invalid LaunchPad JSON file');
+      }
+      setJsonImportData(parsed);
+    } catch {
+      addToast({ type: 'error', message: 'Could not parse JSON export file.' });
+    }
+  }
+
+  async function handleConfirmJsonImport() {
+    if (!jsonImportData) return;
+    setImportingJson(true);
+    try {
+      const res = await authApi.importUserData({
+        mode: jsonImportMode,
+        data: jsonImportData,
+      });
+      setJsonImportData(null);
+      addToast({
+        message: `JSON import complete (${res.imported.applications} apps, ${res.imported.problems} problems).`,
+      });
+    } catch (err) {
+      addToast({ type: 'error', message: err?.message || 'JSON import failed.' });
+    } finally {
+      setImportingJson(false);
     }
   }
 
@@ -334,6 +371,64 @@ export default function Settings() {
           row validation.
         </p>
         <CsvImportSection />
+      </section>
+
+      <section className="settings-section">
+        <h2>Import JSON backup</h2>
+        <p style={{ color: 'var(--ink-secondary)', marginTop: 0 }}>
+          Restore a LaunchPad JSON export. Any user IDs in the file are ignored and all items are
+          assigned to your account.
+        </p>
+        <label className="btn btn-sm" style={{ cursor: 'pointer' }}>
+          Choose JSON file
+          <input type="file" accept="application/json,.json" onChange={handleJsonFile} className="sr-only" />
+        </label>
+
+        {jsonImportData && (
+          <div className="inline-alert inline-alert-warn" style={{ marginTop: '12px' }}>
+            <p style={{ margin: '0 0 8px' }}>
+              Ready to import {(jsonImportData.applications || []).length} applications and{' '}
+              {(jsonImportData.problems || []).length} problems.
+            </p>
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <input
+                  type="radio"
+                  name="json-import-mode"
+                  value="merge"
+                  checked={jsonImportMode === 'merge'}
+                  onChange={() => setJsonImportMode('merge')}
+                />
+                <span>Merge with existing</span>
+              </label>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <input
+                  type="radio"
+                  name="json-import-mode"
+                  value="replace"
+                  checked={jsonImportMode === 'replace'}
+                  onChange={() => setJsonImportMode('replace')}
+                />
+                <span>Replace all existing data</span>
+              </label>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={importingJson}
+                onClick={handleConfirmJsonImport}
+              >
+                {importingJson ? 'Importing...' : 'Run JSON import'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setJsonImportData(null)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="settings-section">

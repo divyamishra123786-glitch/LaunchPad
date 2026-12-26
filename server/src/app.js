@@ -50,6 +50,7 @@ function createApp(options = {}) {
   app.use('/api/dsa', express.json({ limit: '200kb' }));
   app.use('/api/stories', express.json({ limit: '32kb' }));
   app.use('/api/mock-rounds', express.json({ limit: '48kb' }));
+  app.use('/api/import', express.json({ limit: '2mb' }));
   app.use(express.json({ limit: '10kb' }));
   app.use(cookieParser());
 
