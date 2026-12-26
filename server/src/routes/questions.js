@@ -4,9 +4,10 @@ const AppError = require('../utils/AppError');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { escapeRegex } = require('../utils/regex');
-const { assertQuestionLimit } = require('../utils/limits');
+const { assertQuestionLimit, MAX_QUESTIONS_PER_USER } = require('../utils/limits');
 const { todayUtcDateString, diffDays } = require('../utils/dateStrings');
 const { applyReviewGrade, previewIntervals } = require('../utils/srs');
+const { STARTER_QUESTIONS } = require('../data/starterQuestions');
 const { idParamSchema } = require('../schemas/common');
 const { onDateQuerySchema } = require('../schemas/dsa');
 const {
@@ -60,6 +61,57 @@ router.get('/due', validate({ query: onDateQuerySchema }), async (req, res, next
       dueCount,
       overdueCount,
       items: enriched.slice(0, 50),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/starter/import', async (req, res, next) => {
+  try {
+    const existing = await Question.find(
+      { userId: req.user._id, source: 'starter', starterId: { $ne: null } },
+      { starterId: 1 }
+    ).lean();
+    const existingIds = new Set(existing.map((q) => q.starterId));
+
+    const toInsert = STARTER_QUESTIONS.filter((q) => !existingIds.has(q.starterId));
+    if (toInsert.length === 0) {
+      return res.status(200).json({ imported: 0, skipped: STARTER_QUESTIONS.length });
+    }
+
+    const currentTotal = await Question.countDocuments({ userId: req.user._id });
+    if (currentTotal + toInsert.length > MAX_QUESTIONS_PER_USER) {
+      throw new AppError(
+        400,
+        'LIMIT_EXCEEDED',
+        `Importing ${toInsert.length} starter questions would exceed the limit of ${MAX_QUESTIONS_PER_USER}`
+      );
+    }
+
+    const today = todayUtcDateString();
+    const docs = toInsert.map((item) => ({
+      userId: req.user._id,
+      text: item.text,
+      category: item.category,
+      difficulty: item.difficulty,
+      tags: item.tags || [],
+      answer: '',
+      starred: false,
+      source: 'starter',
+      starterId: item.starterId,
+      review: {
+        step: 0,
+        nextReviewOn: today,
+        lapses: 0,
+      },
+      practiceHistory: [],
+    }));
+
+    await Question.insertMany(docs);
+    return res.status(201).json({
+      imported: docs.length,
+      skipped: STARTER_QUESTIONS.length - docs.length,
     });
   } catch (err) {
     return next(err);
