@@ -5,7 +5,7 @@ const AppError = require('../utils/AppError');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { escapeRegex } = require('../utils/regex');
-const { assertProblemLimit } = require('../utils/limits');
+const { assertProblemLimit, MAX_PROBLEMS_PER_USER } = require('../utils/limits');
 const { todayUtcDateString, addDays, diffDays, weekStartMonday } = require('../utils/dateStrings');
 const { initialReviewState, applyReviewGrade, previewIntervals } = require('../utils/srs');
 const { computeDsaInsights } = require('../utils/dsaInsights');
@@ -238,6 +238,97 @@ router.post('/problems', validate({ body: createProblemSchema }), async (req, re
     });
 
     return res.status(201).json({ problem: problem.toJSON() });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/problems/bulk', async (req, res, next) => {
+  try {
+    const rows = req.body && Array.isArray(req.body.rows) ? req.body.rows : null;
+    if (!rows) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'rows array is required');
+    }
+    if (rows.length === 0) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'rows array cannot be empty');
+    }
+    if (rows.length > 200) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'At most 200 rows per bulk request');
+    }
+
+    const [existingCount, existingProblems] = await Promise.all([
+      Problem.countDocuments({ userId: req.user._id }),
+      Problem.find({ userId: req.user._id }, { platform: 1, normalizedTitle: 1 }).lean(),
+    ]);
+
+    let remainingCapacity = Math.max(0, MAX_PROBLEMS_PER_USER - existingCount);
+    const seenKeys = new Set(
+      existingProblems.map((p) => `${p.platform}:${p.normalizedTitle}`)
+    );
+
+    const today = todayUtcDateString();
+    const toInsert = [];
+    const acceptedIndices = [];
+    const rejected = [];
+
+    for (let i = 0; i < rows.length; i += 1) {
+      const parsed = createProblemSchema.safeParse(rows[i]);
+      if (!parsed.success) {
+        const issue = parsed.error.issues && parsed.error.issues[0];
+        const path = issue?.path?.length ? `${issue.path.join('.')}: ` : '';
+        rejected.push({
+          index: i,
+          reason: `${path}${issue?.message || 'Invalid problem row'}`,
+        });
+        continue;
+      }
+
+      if (remainingCapacity <= 0) {
+        rejected.push({
+          index: i,
+          reason: `Maximum limit of ${MAX_PROBLEMS_PER_USER} problems per user reached`,
+        });
+        continue;
+      }
+
+      const { allowDuplicate, ...fields } = parsed.data;
+      const normTitle = normalizeTitle(fields.title);
+      const dupKey = `${fields.platform}:${normTitle}`;
+
+      if (!allowDuplicate && seenKeys.has(dupKey)) {
+        rejected.push({
+          index: i,
+          reason: `Duplicate problem "${fields.title}" on ${fields.platform}`,
+        });
+        continue;
+      }
+
+      const solvedOn = fields.solvedOn || today;
+      toInsert.push({
+        ...fields,
+        userId: req.user._id,
+        normalizedTitle: normTitle,
+        solvedOn,
+        review: initialReviewState(fields.outcome, solvedOn),
+        reviewHistory: [],
+      });
+      seenKeys.add(dupKey);
+      acceptedIndices.push(i);
+      remainingCapacity -= 1;
+    }
+
+    const createdDocs = toInsert.length > 0 ? await Problem.insertMany(toInsert) : [];
+    const accepted = createdDocs.map((doc, idx) => ({
+      index: acceptedIndices[idx],
+      problem: doc.toJSON(),
+    }));
+
+    return res.status(201).json({
+      acceptedCount: accepted.length,
+      rejectedCount: rejected.length,
+      accepted,
+      rejected,
+    });
   } catch (err) {
     return next(err);
   }

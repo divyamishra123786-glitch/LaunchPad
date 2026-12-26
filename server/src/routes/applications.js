@@ -10,6 +10,7 @@ const {
   assertApplicationLimit,
   assertContactLimit,
   assertRoundLimit,
+  MAX_APPLICATIONS_PER_USER,
 } = require('../utils/limits');
 const { idParamSchema, contactParamSchema, roundParamSchema } = require('../schemas/common');
 const {
@@ -138,6 +139,89 @@ router.post('/', validate({ body: createApplicationSchema }), async (req, res, n
 
     const application = await Application.create(payload);
     res.status(201).json({ application: application.toJSON() });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/bulk', async (req, res, next) => {
+  try {
+    const rows = req.body && Array.isArray(req.body.rows) ? req.body.rows : null;
+    if (!rows) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'rows array is required');
+    }
+    if (rows.length === 0) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'rows array cannot be empty');
+    }
+    if (rows.length > 200) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'At most 200 rows per bulk request');
+    }
+
+    const existingCount = await Application.countDocuments({ userId: req.user._id });
+    let remainingCapacity = Math.max(0, MAX_APPLICATIONS_PER_USER - existingCount);
+
+    const now = new Date();
+    const toInsert = [];
+    const acceptedIndices = [];
+    const rejected = [];
+
+    for (let i = 0; i < rows.length; i += 1) {
+      const parsed = createApplicationSchema.safeParse(rows[i]);
+      if (!parsed.success) {
+        const issue = parsed.error.issues && parsed.error.issues[0];
+        const path = issue?.path?.length ? `${issue.path.join('.')}: ` : '';
+        rejected.push({
+          index: i,
+          reason: `${path}${issue?.message || 'Invalid application row'}`,
+        });
+        continue;
+      }
+
+      if (remainingCapacity <= 0) {
+        rejected.push({
+          index: i,
+          reason: `Maximum limit of ${MAX_APPLICATIONS_PER_USER} applications per user reached`,
+        });
+        continue;
+      }
+
+      const data = parsed.data;
+      if (data.resumeId) {
+        const owned = await Resume.findOne({ _id: data.resumeId, userId: req.user._id }).lean();
+        if (!owned) {
+          rejected.push({ index: i, reason: 'Referenced resume not found' });
+          continue;
+        }
+      }
+
+      const initialStatus = data.status || 'wishlist';
+      const doc = {
+        ...data,
+        userId: req.user._id,
+        status: initialStatus,
+        stageHistory: [{ status: initialStatus, at: now }],
+      };
+      if (initialStatus === 'applied' && !doc.appliedAt) {
+        doc.appliedAt = now;
+      }
+
+      toInsert.push(doc);
+      acceptedIndices.push(i);
+      remainingCapacity -= 1;
+    }
+
+    const createdDocs = toInsert.length > 0 ? await Application.insertMany(toInsert) : [];
+    const accepted = createdDocs.map((doc, idx) => ({
+      index: acceptedIndices[idx],
+      application: doc.toJSON(),
+    }));
+
+    res.status(201).json({
+      acceptedCount: accepted.length,
+      rejectedCount: rejected.length,
+      accepted,
+      rejected,
+    });
   } catch (err) {
     return next(err);
   }
