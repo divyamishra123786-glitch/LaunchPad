@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import * as calendarApi from '../api/calendar';
 import { addDays, localTodayDateString } from '../lib/dateStrings';
+import { generateIcs } from '../lib/ics';
 import { ListSkeleton } from '../components/Skeletons';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -113,11 +114,34 @@ export default function Calendar({ onOpenApplicationId, exportSlot }) {
   const selectedItems = itemsByDate.get(selectedDate) || [];
   const selectedReviews = data.reviewCountsByDate?.[selectedDate] || { dsa: 0, questions: 0 };
 
+  function handleExportIcs() {
+    const icsText = generateIcs(data.items || []);
+    const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `launchpad-${gridStart}-to-${gridEnd}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="page-container">
       <header className="page-header">
         <h1 className="page-title">Calendar</h1>
-        {exportSlot && exportSlot(data.items || [])}
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={handleExportIcs}
+            disabled={loading}
+          >
+            Export .ics
+          </button>
+          {exportSlot && exportSlot(data.items || [])}
+        </div>
       </header>
 
       <div className="calendar-toolbar">
