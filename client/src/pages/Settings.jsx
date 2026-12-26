@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { buildBookmarkletCode } from '../lib/capture';
+import { exportApplicationsCsv, exportProblemsCsv } from '../lib/csv';
 import * as authApi from '../api/auth';
 
 export default function Settings() {
@@ -126,6 +127,34 @@ export default function Settings() {
       addToast({
         type: 'error',
         message: err?.message || 'Failed to export data.',
+      });
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handleExportCsv(kind) {
+    setExporting(true);
+    try {
+      const payload = await authApi.exportUserData();
+      const csvText =
+        kind === 'applications'
+          ? exportApplicationsCsv(payload.applications || [])
+          : exportProblemsCsv(payload.problems || []);
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `launchpad-${kind}.csv`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      addToast({ message: `Downloaded launchpad-${kind}.csv` });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        message: err?.message || 'Failed to export CSV.',
       });
     } finally {
       setExporting(false);
@@ -269,14 +298,32 @@ export default function Settings() {
           Download a complete JSON copy of your profile, applications, stage history, contacts,
           DSA problems, and review history.
         </p>
-        <button
-          type="button"
-          className="btn"
-          onClick={handleExport}
-          disabled={exporting}
-        >
-          {exporting ? 'Preparing download...' : 'Download my data (JSON)'}
-        </button>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          <button
+            type="button"
+            className="btn"
+            onClick={handleExport}
+            disabled={exporting}
+          >
+            {exporting ? 'Preparing download...' : 'Download JSON'}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => handleExportCsv('applications')}
+            disabled={exporting}
+          >
+            Export Applications CSV
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => handleExportCsv('problems')}
+            disabled={exporting}
+          >
+            Export DSA Problems CSV
+          </button>
+        </div>
       </section>
 
       <section className="settings-section">
