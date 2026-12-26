@@ -1,5 +1,6 @@
 const express = require('express');
 const { Application } = require('../models/Application');
+const { Resume } = require('../models/Resume');
 const AppError = require('../utils/AppError');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
@@ -14,12 +15,21 @@ const {
   statusChangeSchema,
   contactCreateSchema,
   upcomingQuerySchema,
+  matchReportCreateSchema,
 } = require('../schemas/application');
 
 const router = express.Router();
 
 // All application routes require an authenticated user
 router.use(requireAuth);
+
+async function assertResumeOwned(userId, resumeId) {
+  if (!resumeId) return;
+  const resume = await Resume.findOne({ _id: resumeId, userId }).lean();
+  if (!resume) {
+    throw new AppError(404, 'NOT_FOUND', 'Resume not found');
+  }
+}
 
 const SORT_FIELD_MAP = {
   deadline: 'deadline',
@@ -102,6 +112,9 @@ router.get('/', validate({ query: listApplicationsQuerySchema }), async (req, re
 router.post('/', validate({ body: createApplicationSchema }), async (req, res, next) => {
   try {
     await assertApplicationLimit(Application, req.user._id);
+    if (req.body.resumeId) {
+      await assertResumeOwned(req.user._id, req.body.resumeId);
+    }
 
     const now = new Date();
     const initialStatus = req.body.status || 'wishlist';
@@ -217,10 +230,18 @@ router.patch(
   validate({ params: idParamSchema, body: updateApplicationSchema }),
   async (req, res, next) => {
     try {
+      if (req.body.resumeId) {
+        await assertResumeOwned(req.user._id, req.body.resumeId);
+      }
+
       const updateOps = { $set: {}, $unset: {} };
       for (const [key, value] of Object.entries(req.body)) {
         if (value === null) {
-          updateOps.$unset[key] = 1;
+          if (key === 'resumeId') {
+            updateOps.$set.resumeId = null;
+          } else {
+            updateOps.$unset[key] = 1;
+          }
         } else {
           updateOps.$set[key] = value;
         }
@@ -350,6 +371,43 @@ router.delete(
       await application.save();
 
       res.status(200).json({ application: application.toJSON() });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
+
+router.post(
+  '/:id/match-reports',
+  validate({ params: idParamSchema, body: matchReportCreateSchema }),
+  async (req, res, next) => {
+    try {
+      const application = await Application.findOne({
+        _id: req.params.id,
+        userId: req.user._id,
+      });
+
+      if (!application) {
+        throw new AppError(404, 'NOT_FOUND', 'Application not found');
+      }
+
+      if (req.body.resumeId) {
+        await assertResumeOwned(req.user._id, req.body.resumeId);
+      }
+
+      application.matchReports.push({
+        at: new Date(),
+        resumeId: req.body.resumeId || null,
+        score: Math.round(req.body.score),
+        missingTop: req.body.missingTop || [],
+      });
+
+      if (application.matchReports.length > 5) {
+        application.matchReports = application.matchReports.slice(-5);
+      }
+
+      await application.save();
+      res.status(201).json({ application: application.toJSON() });
     } catch (err) {
       return next(err);
     }

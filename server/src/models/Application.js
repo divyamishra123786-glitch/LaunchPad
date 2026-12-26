@@ -71,6 +71,36 @@ const stageHistorySchema = new mongoose.Schema(
   { _id: true }
 );
 
+const matchReportSchema = new mongoose.Schema(
+  {
+    at: {
+      type: Date,
+      required: true,
+      default: Date.now,
+    },
+    resumeId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Resume',
+      default: null,
+    },
+    score: {
+      type: Number,
+      required: true,
+      min: 0,
+      max: 100,
+    },
+    missingTop: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: (arr) => Array.isArray(arr) && arr.length <= 10,
+        message: 'At most 10 missing keywords are stored per report',
+      },
+    },
+  },
+  { _id: true }
+);
+
 const applicationSchema = new mongoose.Schema(
   {
     userId: {
@@ -154,6 +184,20 @@ const applicationSchema = new mongoose.Schema(
       type: String,
       trim: true,
       maxlength: 60,
+    },
+    resumeId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Resume',
+      default: null,
+    },
+    jobDescription: {
+      type: String,
+      maxlength: 20000,
+      default: '',
+    },
+    matchReports: {
+      type: [matchReportSchema],
+      default: [],
     },
     notes: {
       type: String,

@@ -5,6 +5,7 @@ const {
   STATUSES,
   PRIORITIES,
 } = require('../models/Application');
+const { objectIdSchema } = require('./common');
 
 const httpUrlSchema = z
   .string()
@@ -91,6 +92,11 @@ const createApplicationSchema = z
       .trim()
       .max(60, 'Resume version must be at most 60 characters')
       .optional(),
+    resumeId: objectIdSchema.nullable().optional(),
+    jobDescription: z
+      .string()
+      .max(20000, 'Job description must be at most 20000 characters')
+      .optional(),
     notes: z.string().trim().max(5000, 'Notes must be at most 5000 characters').optional(),
     contacts: z
       .array(contactCreateSchema)
@@ -165,6 +171,12 @@ const updateApplicationSchema = z
       .max(60, 'Resume version must be at most 60 characters')
       .nullable()
       .optional(),
+    resumeId: objectIdSchema.nullable().optional(),
+    jobDescription: z
+      .string()
+      .max(20000, 'Job description must be at most 20000 characters')
+      .nullable()
+      .optional(),
     notes: z.string().trim().max(5000, 'Notes must be at most 5000 characters').nullable().optional(),
   })
   .strict();
@@ -182,6 +194,17 @@ const upcomingQuerySchema = z
   })
   .strict();
 
+const matchReportCreateSchema = z
+  .object({
+    resumeId: objectIdSchema.nullable().optional(),
+    score: z.coerce.number().min(0).max(100),
+    missingTop: z
+      .array(z.string().trim().min(1).max(60))
+      .max(10, 'At most 10 missing keywords are allowed')
+      .default([]),
+  })
+  .strict();
+
 module.exports = {
   httpUrlSchema,
   dateInputSchema,
@@ -192,4 +215,5 @@ module.exports = {
   listApplicationsQuerySchema,
   statusChangeSchema,
   upcomingQuerySchema,
+  matchReportCreateSchema,
 };
