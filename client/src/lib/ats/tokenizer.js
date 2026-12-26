@@ -15,6 +15,7 @@ export const STOPWORDS = new Set([
   'year', 'team', 'teams', 'role', 'position', 'company', 'ability', 'strong', 'good',
   'great', 'excellent', 'skills', 'skill', 'knowledge', 'understanding', 'familiarity',
   'plus', 'etc', 'eg', 'ie', 'per', 'via', 'within', 'across', 'around', 'new', 'high',
+  'requirements', 'required', 'qualifications', 'preferred', 'bonus', 'responsibilities',
 ]);
 
 const SPECIAL_TECH_TOKENS = new Set([
