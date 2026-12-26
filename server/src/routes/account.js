@@ -1,6 +1,7 @@
 const express = require('express');
 const User = require('../models/User');
 const { Application } = require('../models/Application');
+const { Problem } = require('../models/Problem');
 const AppError = require('../utils/AppError');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
@@ -42,14 +43,16 @@ router.patch(
 
 router.get('/export', requireAuth, async (req, res, next) => {
   try {
-    const applications = await Application.find({ userId: req.user._id }).sort({
-      createdAt: -1,
-    });
+    const [applications, problems] = await Promise.all([
+      Application.find({ userId: req.user._id }).sort({ createdAt: -1 }),
+      Problem.find({ userId: req.user._id }).sort({ solvedOn: -1, createdAt: -1 }),
+    ]);
 
     const payload = {
       exportedAt: new Date().toISOString(),
       user: req.user.toJSON(),
       applications: applications.map((doc) => doc.toJSON()),
+      problems: problems.map((doc) => doc.toJSON()),
     };
 
     res.setHeader('Content-Disposition', 'attachment; filename="launchpad-export.json"');
@@ -77,7 +80,10 @@ router.delete(
         throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid password');
       }
 
-      await Application.deleteMany({ userId: req.user._id });
+      await Promise.all([
+        Application.deleteMany({ userId: req.user._id }),
+        Problem.deleteMany({ userId: req.user._id }),
+      ]);
       await User.deleteOne({ _id: req.user._id });
 
       clearAuthCookie(res);
