@@ -7,6 +7,7 @@ import SheetNotesTab from './SheetNotesTab';
 
 const TABS = [
   { id: 'details', label: 'Details' },
+  { id: 'rounds', label: 'Rounds' },
   { id: 'timeline', label: 'Timeline' },
   { id: 'contacts', label: 'Contacts' },
   { id: 'notes', label: 'Notes' },
@@ -14,9 +15,11 @@ const TABS = [
 
 export default function DetailSheet({
   application,
+  resumes = [],
   onClose,
   onUpdate,
   onDelete,
+  roundsTabSlot,
   timelineTabSlot,
   contactsTabSlot,
 }) {
@@ -107,10 +110,12 @@ export default function DetailSheet({
           {activeTab === 'details' && (
             <SheetDetailsTab
               application={application}
+              resumes={resumes}
               onSave={(payload) => onUpdate(application._id, payload)}
               onDirtyChange={setIsDirty}
             />
           )}
+          {activeTab === 'rounds' && roundsTabSlot}
           {activeTab === 'timeline' && timelineTabSlot}
           {activeTab === 'contacts' && contactsTabSlot}
           {activeTab === 'notes' && (

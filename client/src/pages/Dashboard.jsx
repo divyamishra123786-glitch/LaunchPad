@@ -173,7 +173,10 @@ export default function Dashboard({
                   <span className="today-row-main">
                     <span className="today-company">{item.application.company}</span>
                     <span className="today-role">
-                      {item.application.role} — {item.reason}
+                      {item.application.role} —{' '}
+                      {item.reason === 'round' && item.round
+                        ? `round: ${item.round.name}`
+                        : item.reason}
                     </span>
                   </span>
                   <span className={`today-due ${item.overdue ? 'is-overdue' : ''}`}>

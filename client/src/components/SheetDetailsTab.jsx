@@ -17,12 +17,15 @@ function toFormState(app) {
     nextFollowUpAt: toDateInputValue(app.nextFollowUpAt),
     compensation: app.compensation || '',
     resumeVersion: app.resumeVersion || '',
+    resumeId: app.resumeId || '',
+    jobDescription: app.jobDescription || '',
     tags: Array.isArray(app.tags) ? app.tags.join(', ') : '',
   };
 }
 
 export default function SheetDetailsTab({
   application,
+  resumes = [],
   onSave,
   onDirtyChange,
 }) {
@@ -88,6 +91,8 @@ export default function SheetDetailsTab({
         : null,
       compensation: form.compensation.trim() ? form.compensation.trim() : null,
       resumeVersion: form.resumeVersion.trim() ? form.resumeVersion.trim() : null,
+      resumeId: form.resumeId ? form.resumeId : null,
+      jobDescription: form.jobDescription ? form.jobDescription : null,
       tags: [...new Set(parsedTags)],
     };
 
@@ -273,7 +278,7 @@ export default function SheetDetailsTab({
         </div>
 
         <div className="field">
-          <label htmlFor="detail-resume">Resume version</label>
+          <label htmlFor="detail-resume">Resume version (text)</label>
           <input
             id="detail-resume"
             type="text"
@@ -282,6 +287,33 @@ export default function SheetDetailsTab({
             onChange={(e) => updateField('resumeVersion', e.target.value)}
           />
         </div>
+      </div>
+
+      <div className="field">
+        <label htmlFor="detail-resume-id">Linked resume from vault</label>
+        <select
+          id="detail-resume-id"
+          value={form.resumeId}
+          onChange={(e) => updateField('resumeId', e.target.value)}
+        >
+          <option value="">None</option>
+          {resumes.map((r) => (
+            <option key={r._id} value={r._id}>
+              {r.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="field">
+        <label htmlFor="detail-jd">Job description (used for ATS match)</label>
+        <textarea
+          id="detail-jd"
+          rows={4}
+          maxLength={20000}
+          value={form.jobDescription}
+          onChange={(e) => updateField('jobDescription', e.target.value)}
+        />
       </div>
 
       <div className="field">

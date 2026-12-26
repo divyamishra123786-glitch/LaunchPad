@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -8,6 +8,7 @@ import TopBar from './components/TopBar';
 import QuickAdd from './components/QuickAdd';
 import ApplicationForm from './components/ApplicationForm';
 import DetailSheet from './components/DetailSheet';
+import SheetRoundsTab from './components/SheetRoundsTab';
 import SheetTimelineTab from './components/SheetTimelineTab';
 import SheetContactsTab from './components/SheetContactsTab';
 import FunnelChart from './components/FunnelChart';
@@ -24,6 +25,7 @@ import {
   rollbackMove,
 } from './lib/boardLogic';
 import * as appsApi from './api/applications';
+import * as resumesApi from './api/resumes';
 import Board from './pages/Board';
 import List from './pages/List';
 import Dashboard from './pages/Dashboard';
@@ -61,7 +63,15 @@ function AuthenticatedWorkspace() {
   const [selectedAppId, setSelectedAppId] = useState(null);
   const [pendingNoteMove, setPendingNoteMove] = useState(null);
   const [mobileQuickAddOpen, setMobileQuickAddOpen] = useState(false);
+  const [resumesList, setResumesList] = useState([]);
   const quickAddRef = useRef(null);
+
+  useEffect(() => {
+    resumesApi
+      .listResumes()
+      .then((res) => setResumesList(res?.items || []))
+      .catch(() => {});
+  }, [selectedAppId]);
   const quickLogRef = useRef(null);
 
   const selectedApplication = useMemo(
@@ -102,6 +112,36 @@ function AuthenticatedWorkspace() {
   const handleDeleteContact = useCallback(
     async (id, contactId) => {
       const res = await appsApi.deleteApplicationContact(id, contactId);
+      if (res?.application) {
+        upsertLocal(res.application);
+      }
+    },
+    [upsertLocal]
+  );
+
+  const handleAddRound = useCallback(
+    async (id, round) => {
+      const res = await appsApi.addRound(id, round);
+      if (res?.application) {
+        upsertLocal(res.application);
+      }
+    },
+    [upsertLocal]
+  );
+
+  const handleUpdateRound = useCallback(
+    async (id, roundId, round) => {
+      const res = await appsApi.updateRound(id, roundId, round);
+      if (res?.application) {
+        upsertLocal(res.application);
+      }
+    },
+    [upsertLocal]
+  );
+
+  const handleDeleteRound = useCallback(
+    async (id, roundId) => {
+      const res = await appsApi.deleteRound(id, roundId);
       if (res?.application) {
         upsertLocal(res.application);
       }
@@ -288,9 +328,20 @@ function AuthenticatedWorkspace() {
       />
       <DetailSheet
         application={selectedApplication}
+        resumes={resumesList}
         onClose={() => setSelectedAppId(null)}
         onUpdate={handleUpdateApplication}
         onDelete={handleDeleteApplication}
+        roundsTabSlot={
+          selectedApplication && (
+            <SheetRoundsTab
+              application={selectedApplication}
+              onAddRound={handleAddRound}
+              onUpdateRound={handleUpdateRound}
+              onDeleteRound={handleDeleteRound}
+            />
+          )
+        }
         timelineTabSlot={
           selectedApplication && <SheetTimelineTab application={selectedApplication} />
         }
