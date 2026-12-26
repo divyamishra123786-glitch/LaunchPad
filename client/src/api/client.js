@@ -1,9 +1,10 @@
 export class ApiError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, extra = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.existingId = extra.existingId || null;
   }
 }
 
@@ -74,7 +75,9 @@ export async function apiRequest(path, options = {}) {
       unauthorizedHandler();
     }
 
-    throw new ApiError(response.status, code, message);
+    throw new ApiError(response.status, code, message, {
+      existingId: data?.error?.existingId,
+    });
   }
 
   return data;

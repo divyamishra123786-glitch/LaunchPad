@@ -61,6 +61,7 @@ function AuthenticatedWorkspace() {
   const [pendingNoteMove, setPendingNoteMove] = useState(null);
   const [mobileQuickAddOpen, setMobileQuickAddOpen] = useState(false);
   const quickAddRef = useRef(null);
+  const quickLogRef = useRef(null);
 
   const selectedApplication = useMemo(
     () => applications.find((a) => a._id === selectedAppId) || null,
@@ -193,6 +194,10 @@ function AuthenticatedWorkspace() {
     () => ({
       '/': () => quickAddRef.current?.focus(),
       n: () => quickAddRef.current?.focus(),
+      p: () => {
+        navigate('/dsa');
+        setTimeout(() => quickLogRef.current?.focus(), 0);
+      },
       b: () => navigate('/'),
       l: () => navigate('/list'),
       d: () => navigate('/dashboard'),
@@ -253,7 +258,7 @@ function AuthenticatedWorkspace() {
               />
             }
           />
-          <Route path="/dsa" element={<Dsa />} />
+          <Route path="/dsa" element={<Dsa quickLogRef={quickLogRef} />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
