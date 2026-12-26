@@ -14,6 +14,7 @@ const dsaRoutes = require('./routes/dsa');
 const resumeRoutes = require('./routes/resumes');
 const questionRoutes = require('./routes/questions');
 const storyRoutes = require('./routes/stories');
+const mockRoundRoutes = require('./routes/mockRounds');
 
 /**
  * Create and configure the LaunchPad Express application.
@@ -46,6 +47,7 @@ function createApp(options = {}) {
   app.use('/api/resumes', express.json({ limit: '100kb' }));
   app.use('/api/applications', express.json({ limit: '100kb' }));
   app.use('/api/stories', express.json({ limit: '32kb' }));
+  app.use('/api/mock-rounds', express.json({ limit: '48kb' }));
   app.use(express.json({ limit: '10kb' }));
   app.use(cookieParser());
 
@@ -67,6 +69,7 @@ function createApp(options = {}) {
   app.use('/api/resumes', resumeRoutes);
   app.use('/api/questions', questionRoutes);
   app.use('/api/stories', storyRoutes);
+  app.use('/api/mock-rounds', mockRoundRoutes);
 
   if (process.env.NODE_ENV === 'production') {
     const clientDistDir = path.resolve(__dirname, '../../client/dist');

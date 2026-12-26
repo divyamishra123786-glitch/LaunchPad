@@ -6,6 +6,7 @@ const {
 } = require('../models/Question');
 const { COMPETENCIES } = require('../models/Story');
 const { objectIdSchema } = require('./common');
+const { dateInputSchema } = require('./application');
 const { clientOnDateSchema } = require('./dsa');
 
 const prepTagSchema = z
@@ -136,6 +137,27 @@ const updateStorySchema = z
   })
   .strict();
 
+const mockRoundItemSchema = z
+  .object({
+    questionId: objectIdSchema.nullable().optional(),
+    text: z.string().trim().min(1, 'Question text is required').max(400),
+    category: z.enum(QUESTION_CATEGORIES).default('other'),
+    selfGrade: z.coerce.number().int().min(1).max(4),
+    notes: z.string().trim().max(2000).optional(),
+  })
+  .strict();
+
+const createMockRoundSchema = z
+  .object({
+    startedAt: dateInputSchema.optional(),
+    durationSec: z.coerce.number().int().min(60).max(7200),
+    items: z
+      .array(mockRoundItemSchema)
+      .min(1, 'At least 1 question is required')
+      .max(12, 'At most 12 questions are allowed'),
+  })
+  .strict();
+
 module.exports = {
   createQuestionSchema,
   updateQuestionSchema,
@@ -143,4 +165,5 @@ module.exports = {
   reviewQuestionSchema,
   createStorySchema,
   updateStorySchema,
+  createMockRoundSchema,
 };
