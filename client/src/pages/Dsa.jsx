@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import * as dsaApi from '../api/dsa';
 import { useToast } from '../context/ToastContext';
 import { readPref, writePref } from '../lib/storage';
@@ -13,13 +14,35 @@ const TABS = [
   { id: 'insights', label: 'Insights' },
 ];
 
-export default function Dsa({ quickLogRef, problemsSlot, insightsSlot }) {
+export default function Dsa({ quickLogRef }) {
   const { addToast } = useToast();
-  const [activeTab, setActiveTab] = useState(() => readPref('dsaTab', 'today'));
+  const location = useLocation();
+  const [activeTab, setActiveTab] = useState(() => {
+    const requested = location.state?.tab;
+    if (requested && TABS.some((t) => t.id === requested)) {
+      return requested;
+    }
+    return readPref('dsaTab', 'today');
+  });
   const [refreshSignal, setRefreshSignal] = useState(0);
+  const [todayReloadSignal, setTodayReloadSignal] = useState(0);
   const [selectedProblemId, setSelectedProblemId] = useState(null);
 
-  const bumpRefresh = useCallback(() => {
+  useEffect(() => {
+    const requested = location.state?.tab;
+    if (requested && TABS.some((t) => t.id === requested)) {
+      setActiveTab(requested);
+      writePref('dsaTab', requested);
+    }
+  }, [location.state?.tab]);
+
+  const bumpAll = useCallback(() => {
+    setRefreshSignal((n) => n + 1);
+    setTodayReloadSignal((n) => n + 1);
+  }, []);
+
+  const bumpAfterReview = useCallback(() => {
+    // Only refresh Problems/Insights so the active revision session queue is not reset mid-session
     setRefreshSignal((n) => n + 1);
   }, []);
 
@@ -33,11 +56,11 @@ export default function Dsa({ quickLogRef, problemsSlot, insightsSlot }) {
       const res = await dsaApi.createProblem(payload);
       if (res?.problem) {
         addToast({ message: `Logged ${res.problem.title}` });
-        bumpRefresh();
+        bumpAll();
       }
       return res;
     },
-    [addToast, bumpRefresh]
+    [addToast, bumpAll]
   );
 
   const handleOpenExisting = useCallback((id) => {
@@ -76,15 +99,15 @@ export default function Dsa({ quickLogRef, problemsSlot, insightsSlot }) {
       <div role="tabpanel">
         {activeTab === 'today' && (
           <DsaTodayTab
-            refreshSignal={refreshSignal}
-            onReviewed={bumpRefresh}
+            refreshSignal={todayReloadSignal}
+            onReviewed={bumpAfterReview}
             onOpenProblem={handleOpenExisting}
           />
         )}
         {activeTab === 'problems' && (
           <DsaProblemsTab
             refreshSignal={refreshSignal}
-            bumpRefresh={bumpRefresh}
+            bumpRefresh={bumpAll}
             selectedProblemId={selectedProblemId}
             setSelectedProblemId={setSelectedProblemId}
           />

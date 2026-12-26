@@ -58,6 +58,7 @@ export default function YearHeatmap({
                   width={cellSize}
                   height={cellSize}
                   rx="1"
+                  className="heatmap-cell"
                   fill="var(--ink)"
                   fillOpacity={LEVEL_OPACITY[cell.level]}
                   stroke={cell.isToday ? 'var(--signal)' : 'none'}

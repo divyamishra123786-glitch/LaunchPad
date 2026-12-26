@@ -191,3 +191,85 @@
   color: var(--signal-text);
   border-radius: var(--radius);
 }
+
+/* Motion polish & focus states */
+.session-card {
+  animation: dsa-fade-in 180ms ease-out;
+}
+
+.session-notes-box {
+  animation: dsa-fade-in 160ms ease-out;
+}
+
+.grade-btn {
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.heatmap-cell:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 1px;
+}
+
+.dsa-tabs {
+  overflow-x: auto;
+}
+
+.dsa-tab {
+  white-space: nowrap;
+}
+
+@keyframes dsa-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive layout down to 320px */
+@media (max-width: 860px) {
+  .grade-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .session-header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .session-title {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .quicklog-form {
+    flex-direction: column;
+  }
+
+  .quicklog-form .btn {
+    width: 100%;
+  }
+
+  .grade-btn {
+    min-height: 52px;
+    padding: 8px 10px;
+  }
+
+  .dsa-tab {
+    padding: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-card,
+  .session-notes-box,
+  .grade-btn,
+  .goal-bar-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+}
