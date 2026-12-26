@@ -28,6 +28,20 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
+    goals: {
+      weeklyApplications: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 100,
+      },
+      weeklyProblems: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 100,
+      },
+    },
   },
   {
     timestamps: true,
@@ -35,6 +49,10 @@ const userSchema = new mongoose.Schema(
       transform(doc, ret) {
         delete ret.passwordHash;
         delete ret.__v;
+        ret.goals = {
+          weeklyApplications: ret.goals?.weeklyApplications ?? 0,
+          weeklyProblems: ret.goals?.weeklyProblems ?? 0,
+        };
         return ret;
       },
     },
@@ -42,6 +60,10 @@ const userSchema = new mongoose.Schema(
       transform(doc, ret) {
         delete ret.passwordHash;
         delete ret.__v;
+        ret.goals = {
+          weeklyApplications: ret.goals?.weeklyApplications ?? 0,
+          weeklyProblems: ret.goals?.weeklyProblems ?? 0,
+        };
         return ret;
       },
     },

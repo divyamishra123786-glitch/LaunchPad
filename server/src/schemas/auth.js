@@ -42,8 +42,20 @@ const deleteAccountSchema = z
   })
   .strict();
 
+const updateGoalsSchema = z
+  .object({
+    weeklyApplications: z.coerce.number().int().min(0).max(100).optional(),
+    weeklyProblems: z.coerce.number().int().min(0).max(100).optional(),
+  })
+  .strict()
+  .refine(
+    (obj) => obj.weeklyApplications !== undefined || obj.weeklyProblems !== undefined,
+    'At least one goal field is required'
+  );
+
 module.exports = {
   signupSchema,
   loginSchema,
   deleteAccountSchema,
+  updateGoalsSchema,
 };

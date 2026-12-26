@@ -4,10 +4,41 @@ const { Application } = require('../models/Application');
 const AppError = require('../utils/AppError');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
-const { deleteAccountSchema } = require('../schemas/auth');
+const { deleteAccountSchema, updateGoalsSchema } = require('../schemas/auth');
 const { clearAuthCookie } = require('../utils/cookies');
 
 const router = express.Router();
+
+router.patch(
+  '/me/goals',
+  requireAuth,
+  validate({ body: updateGoalsSchema }),
+  async (req, res, next) => {
+    try {
+      const current = req.user.goals || {};
+      const nextGoals = {
+        weeklyApplications:
+          req.body.weeklyApplications !== undefined
+            ? req.body.weeklyApplications
+            : current.weeklyApplications ?? 0,
+        weeklyProblems:
+          req.body.weeklyProblems !== undefined
+            ? req.body.weeklyProblems
+            : current.weeklyProblems ?? 0,
+      };
+
+      const updated = await User.findByIdAndUpdate(
+        req.user._id,
+        { $set: { goals: nextGoals } },
+        { new: true, runValidators: true }
+      );
+
+      res.status(200).json({ user: updated.toJSON() });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
 
 router.get('/export', requireAuth, async (req, res, next) => {
   try {
