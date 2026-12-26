@@ -5,8 +5,13 @@ const AppError = require('../utils/AppError');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { assertResumeLimit } = require('../utils/limits');
+const { computeLineDiff } = require('../utils/diff');
 const { idParamSchema } = require('../schemas/common');
-const { createResumeSchema, updateResumeSchema } = require('../schemas/resume');
+const {
+  createResumeSchema,
+  updateResumeSchema,
+  compareResumesQuerySchema,
+} = require('../schemas/resume');
 
 const router = express.Router();
 
@@ -34,6 +39,28 @@ router.get('/', async (req, res, next) => {
       updatedAt: -1,
     });
     res.status(200).json({ items: resumes.map((doc) => doc.toJSON()) });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.get('/compare', validate({ query: compareResumesQuerySchema }), async (req, res, next) => {
+  try {
+    const [resumeA, resumeB] = await Promise.all([
+      Resume.findOne({ _id: req.query.a, userId: req.user._id }),
+      Resume.findOne({ _id: req.query.b, userId: req.user._id }),
+    ]);
+
+    if (!resumeA || !resumeB) {
+      throw new AppError(404, 'NOT_FOUND', 'One or both resumes not found');
+    }
+
+    const diff = computeLineDiff(resumeA.content || '', resumeB.content || '');
+    res.status(200).json({
+      left: { _id: String(resumeA._id), name: resumeA.name },
+      right: { _id: String(resumeB._id), name: resumeB.name },
+      ...diff,
+    });
   } catch (err) {
     return next(err);
   }
