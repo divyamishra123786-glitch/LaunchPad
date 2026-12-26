@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider, useToast } from './context/ToastContext';
+import ErrorBoundary from './components/ErrorBoundary';
 import ProtectedRoute from './components/ProtectedRoute';
 import TopBar from './components/TopBar';
 import QuickAdd from './components/QuickAdd';
@@ -27,19 +28,31 @@ import {
 } from './lib/boardLogic';
 import * as appsApi from './api/applications';
 import * as resumesApi from './api/resumes';
-import Board from './pages/Board';
-import List from './pages/List';
-import Dashboard from './pages/Dashboard';
-import Dsa from './pages/Dsa';
-import Resumes from './pages/Resumes';
-import Prep from './pages/Prep';
-import Calendar from './pages/Calendar';
-import WeeklyReview from './pages/WeeklyReview';
-import Capture from './pages/Capture';
-import Settings from './pages/Settings';
-import Login from './pages/Login';
-import Signup from './pages/Signup';
-import NotFound from './pages/NotFound';
+const Board = lazy(() => import('./pages/Board'));
+const List = lazy(() => import('./pages/List'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Dsa = lazy(() => import('./pages/Dsa'));
+const Resumes = lazy(() => import('./pages/Resumes'));
+const Prep = lazy(() => import('./pages/Prep'));
+const Calendar = lazy(() => import('./pages/Calendar'));
+const WeeklyReview = lazy(() => import('./pages/WeeklyReview'));
+const Capture = lazy(() => import('./pages/Capture'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Login = lazy(() => import('./pages/Login'));
+const Signup = lazy(() => import('./pages/Signup'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+
+function RouteSkeleton() {
+  return (
+    <div className="page-container" aria-busy="true" aria-label="Loading view">
+      <div className="skeleton-block" style={{ height: '32px', width: '220px', marginBottom: '20px' }} />
+      <div className="skeleton-grid">
+        <div className="skeleton-block" style={{ height: '140px' }} />
+        <div className="skeleton-block" style={{ height: '140px' }} />
+      </div>
+    </div>
+  );
+}
 
 function PlaceholderPage({ title }) {
   return (
@@ -263,7 +276,8 @@ function AuthenticatedWorkspace() {
         onOpenMobileQuickAdd={() => setMobileQuickAddOpen(true)}
       />
       <main className="main-content">
-        <Routes>
+        <Suspense fallback={<RouteSkeleton />}>
+          <Routes>
           <Route
             path="/"
             element={
@@ -327,6 +341,7 @@ function AuthenticatedWorkspace() {
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </main>
 
       <StatusNoteDialog
@@ -416,26 +431,30 @@ function AuthenticatedWorkspace() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <ToastProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route path="/login" element={<Login />} />
-              <Route path="/signup" element={<Signup />} />
-              <Route path="/capture" element={<Capture />} />
-              <Route
-                path="/*"
-                element={
-                  <ProtectedRoute>
-                    <AuthenticatedWorkspace />
-                  </ProtectedRoute>
-                }
-              />
-            </Routes>
-          </BrowserRouter>
-        </AuthProvider>
-      </ToastProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <BrowserRouter>
+              <Suspense fallback={<RouteSkeleton />}>
+                <Routes>
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/signup" element={<Signup />} />
+                  <Route path="/capture" element={<Capture />} />
+                  <Route
+                    path="/*"
+                    element={
+                      <ProtectedRoute>
+                        <AuthenticatedWorkspace />
+                      </ProtectedRoute>
+                    }
+                  />
+                </Routes>
+              </Suspense>
+            </BrowserRouter>
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }
