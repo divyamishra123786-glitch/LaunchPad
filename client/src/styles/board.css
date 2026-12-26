@@ -98,15 +98,19 @@
   position: relative;
   padding: 12px 10px;
   border-bottom: 1px solid var(--rule-inner);
+  border-left: 2px solid transparent;
   border-radius: var(--radius);
   background: var(--bg);
   cursor: pointer;
   touch-action: pan-y;
   user-select: none;
+  transition: background-color 120ms ease, border-left-color 120ms ease;
 }
 
-.app-card:hover {
+.app-card:hover,
+.app-card:focus-visible {
   background: var(--hover-fill);
+  border-left-color: var(--signal);
 }
 
 .app-card.is-dragging-source {

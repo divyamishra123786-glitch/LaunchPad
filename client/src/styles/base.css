@@ -13,7 +13,27 @@ body {
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.45;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-inner) transparent;
   -webkit-font-smoothing: antialiased;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--rule-inner);
+  border-radius: 2px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-secondary);
 }
 
 a {
