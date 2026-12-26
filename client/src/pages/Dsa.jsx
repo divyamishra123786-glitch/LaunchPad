@@ -5,6 +5,7 @@ import { readPref, writePref } from '../lib/storage';
 import QuickLog from '../components/QuickLog';
 import DsaTodayTab from '../components/DsaTodayTab';
 import DsaProblemsTab from '../components/DsaProblemsTab';
+import DsaInsightsTab from '../components/DsaInsightsTab';
 
 const TABS = [
   { id: 'today', label: 'Today' },
@@ -88,7 +89,7 @@ export default function Dsa({ quickLogRef, problemsSlot, insightsSlot }) {
             setSelectedProblemId={setSelectedProblemId}
           />
         )}
-        {activeTab === 'insights' && insightsSlot && insightsSlot({ refreshSignal })}
+        {activeTab === 'insights' && <DsaInsightsTab refreshSignal={refreshSignal} />}
       </div>
     </div>
   );
