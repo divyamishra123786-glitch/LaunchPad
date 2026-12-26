@@ -10,6 +10,7 @@ const { notFoundHandler, errorHandler } = require('./middleware/errors');
 const authRoutes = require('./routes/auth');
 const accountRoutes = require('./routes/account');
 const applicationRoutes = require('./routes/applications');
+const dsaRoutes = require('./routes/dsa');
 
 /**
  * Create and configure the LaunchPad Express application.
@@ -54,6 +55,7 @@ function createApp(options = {}) {
   app.use('/api/auth', authRoutes);
   app.use('/api', accountRoutes);
   app.use('/api/applications', applicationRoutes);
+  app.use('/api/dsa', dsaRoutes);
 
   if (process.env.NODE_ENV === 'production') {
     const clientDistDir = path.resolve(__dirname, '../../client/dist');
