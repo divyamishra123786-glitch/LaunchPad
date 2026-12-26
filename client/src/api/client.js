@@ -69,6 +69,9 @@ export async function apiRequest(path, options = {}) {
 
     if (response.status === 429 && !data?.error?.message) {
       message = 'Too many requests. Please wait a few minutes and try again.';
+    } else if (response.status >= 500 && !data) {
+      message =
+        'Backend API server is not responding (500). Make sure `npm run dev` is running.';
     }
 
     if (response.status === 401 && !skipUnauthorizedHandler && unauthorizedHandler) {
