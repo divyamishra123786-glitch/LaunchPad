@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Circle, X } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { AuthContext } from '../context/AuthContext';
 import * as dsaApi from '../api/dsa';
 import * as resumesApi from '../api/resumes';
 import { readPref, writePref } from '../lib/storage';
@@ -9,7 +9,8 @@ import { readPref, writePref } from '../lib/storage';
 const DISMISS_KEY = 'onboardingDismissed';
 
 export default function OnboardingChecklist({ totalApplications = 0, onOpenAddModal }) {
-  const { user } = useAuth();
+  const auth = useContext(AuthContext);
+  const user = auth?.user || null;
   const [dismissed, setDismissed] = useState(() => Boolean(readPref(DISMISS_KEY, false)));
   const [hasProblems, setHasProblems] = useState(false);
   const [hasResumes, setHasResumes] = useState(false);
