@@ -3,6 +3,7 @@ import { readPref, writePref } from '../lib/storage';
 import PrepPracticeTab from '../components/PrepPracticeTab';
 import PrepQuestionsTab from '../components/PrepQuestionsTab';
 import PrepStoriesTab from '../components/PrepStoriesTab';
+import PrepMockTab from '../components/PrepMockTab';
 
 const TABS = [
   { id: 'practice', label: 'Practice' },
@@ -62,7 +63,7 @@ export default function Prep({ questionsSlot, storiesSlot, mockSlot }) {
           <PrepQuestionsTab refreshSignal={bankRefreshSignal} bumpAll={bumpAll} />
         )}
         {activeTab === 'stories' && <PrepStoriesTab />}
-        {activeTab === 'mock' && mockSlot && mockSlot()}
+        {activeTab === 'mock' && <PrepMockTab />}
       </div>
     </div>
   );
