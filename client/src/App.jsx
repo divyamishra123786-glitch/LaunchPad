@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider, useToast } from './context/ToastContext';
@@ -64,6 +64,7 @@ function PlaceholderPage({ title }) {
 
 function AuthenticatedWorkspace() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { addToast } = useToast();
   const { announcement, announce } = useLiveRegion();
   const {
@@ -267,15 +268,34 @@ function AuthenticatedWorkspace() {
 
   useHotkeys(hotkeyHandlers);
 
+  // Move focus to the page's primary heading on route change
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const main = document.getElementById('main-content');
+      const heading = main?.querySelector('h1');
+      const target = heading || main;
+      if (target) {
+        if (!target.hasAttribute('tabindex')) {
+          target.setAttribute('tabindex', '-1');
+        }
+        target.focus({ preventScroll: true });
+      }
+    }, 30);
+    return () => clearTimeout(timer);
+  }, [location.pathname]);
+
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
       <TopBar
         quickAddSlot={<QuickAdd inputRef={quickAddRef} onCreate={handleQuickCreate} />}
         onOpenAddModal={() => setAddModalOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onOpenMobileQuickAdd={() => setMobileQuickAddOpen(true)}
       />
-      <main className="main-content">
+      <main id="main-content" className="main-content" tabIndex={-1}>
         <Suspense fallback={<RouteSkeleton />}>
           <Routes>
           <Route
