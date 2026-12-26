@@ -1,11 +1,12 @@
 const express = require('express');
 const { Problem, normalizeTitle } = require('../models/Problem');
+const { Application } = require('../models/Application');
 const AppError = require('../utils/AppError');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { escapeRegex } = require('../utils/regex');
 const { assertProblemLimit } = require('../utils/limits');
-const { todayUtcDateString, addDays, diffDays } = require('../utils/dateStrings');
+const { todayUtcDateString, addDays, diffDays, weekStartMonday } = require('../utils/dateStrings');
 const { initialReviewState, applyReviewGrade, previewIntervals } = require('../utils/srs');
 const { computeDsaInsights } = require('../utils/dsaInsights');
 const { idParamSchema } = require('../schemas/common');
@@ -80,8 +81,23 @@ router.get('/due', validate({ query: onDateQuerySchema }), async (req, res, next
 router.get('/insights', validate({ query: onDateQuerySchema }), async (req, res, next) => {
   try {
     const onDate = req.query.on || todayUtcDateString();
-    const problems = await Problem.find({ userId: req.user._id }).lean();
-    const insights = computeDsaInsights(problems, onDate);
+    const currentWeekMonday = weekStartMonday(onDate);
+    const weekStartDate = new Date(`${currentWeekMonday}T00:00:00.000Z`);
+
+    const [problems, applicationsThisWeek] = await Promise.all([
+      Problem.find({ userId: req.user._id }).lean(),
+      Application.countDocuments({
+        userId: req.user._id,
+        createdAt: { $gte: weekStartDate },
+      }),
+    ]);
+
+    const goals = req.user.goals || {};
+    const insights = computeDsaInsights(problems, onDate, {
+      weeklyProblemsGoal: goals.weeklyProblems || 0,
+      weeklyApplicationsGoal: goals.weeklyApplications || 0,
+      applicationsThisWeek,
+    });
     res.status(200).json({ on: onDate, ...insights });
   } catch (err) {
     return next(err);

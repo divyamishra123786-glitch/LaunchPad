@@ -92,11 +92,109 @@ function computeStreaksAndHeatmap(problems, onDate) {
   };
 }
 
-function computeDsaInsights(problems, onDate) {
-  return computeStreaksAndHeatmap(problems, onDate);
+function computeTopicAndWeeklyStats(problems, onDate, options = {}) {
+  const topicMap = new Map();
+  const diffTime = {
+    easy: { sum: 0, count: 0 },
+    medium: { sum: 0, count: 0 },
+    hard: { sum: 0, count: 0 },
+  };
+
+  const currentWeekMonday = weekStartMonday(onDate);
+  const weeklyBuckets = [];
+  const weekIndexMap = new Map();
+  for (let i = 7; i >= 0; i -= 1) {
+    const weekStart = addDays(currentWeekMonday, -i * 7);
+    weekIndexMap.set(weekStart, weeklyBuckets.length);
+    weeklyBuckets.push({ weekStart, count: 0 });
+  }
+
+  for (const p of problems) {
+    const timeMin = typeof p.timeSpentMin === 'number' ? p.timeSpentMin : 0;
+    const lapses = p.review && typeof p.review.lapses === 'number' ? p.review.lapses : 0;
+
+    if (diffTime[p.difficulty]) {
+      diffTime[p.difficulty].sum += timeMin;
+      diffTime[p.difficulty].count += 1;
+    }
+
+    if (p.solvedOn) {
+      const wk = weekStartMonday(p.solvedOn);
+      if (weekIndexMap.has(wk)) {
+        weeklyBuckets[weekIndexMap.get(wk)].count += 1;
+      }
+    }
+
+    if (Array.isArray(p.topics)) {
+      for (const topic of p.topics) {
+        if (!topicMap.has(topic)) {
+          topicMap.set(topic, { problems: 0, lapses: 0, timeSum: 0 });
+        }
+        const entry = topicMap.get(topic);
+        entry.problems += 1;
+        entry.lapses += lapses;
+        entry.timeSum += timeMin;
+      }
+    }
+  }
+
+  const topicTable = [...topicMap.entries()]
+    .map(([topic, data]) => {
+      const lapseRate = data.problems > 0 ? Number((data.lapses / data.problems).toFixed(2)) : 0;
+      const avgTimeMin = data.problems > 0 ? Number((data.timeSum / data.problems).toFixed(1)) : 0;
+      return {
+        topic,
+        problems: data.problems,
+        lapses: data.lapses,
+        lapseRate,
+        avgTimeMin,
+      };
+    })
+    .sort((a, b) => (b.problems !== a.problems ? b.problems - a.problems : a.topic.localeCompare(b.topic)));
+
+  const weakTopics = topicTable
+    .filter((t) => t.problems >= 3)
+    .sort((a, b) => {
+      if (b.lapseRate !== a.lapseRate) return b.lapseRate - a.lapseRate;
+      if (b.avgTimeMin !== a.avgTimeMin) return b.avgTimeMin - a.avgTimeMin;
+      return a.topic.localeCompare(b.topic);
+    });
+
+  const avgTimeByDifficulty = {};
+  for (const d of DIFFICULTIES) {
+    avgTimeByDifficulty[d] =
+      diffTime[d].count > 0 ? Number((diffTime[d].sum / diffTime[d].count).toFixed(1)) : null;
+  }
+
+  const problemsThisWeek = weeklyBuckets[weeklyBuckets.length - 1]?.count || 0;
+  const weeklyProblemsGoal = options.weeklyProblemsGoal || 0;
+  const weeklyApplicationsGoal = options.weeklyApplicationsGoal || 0;
+  const applicationsThisWeek = options.applicationsThisWeek || 0;
+
+  return {
+    topicTable,
+    weakTopics,
+    avgTimeByDifficulty,
+    solvedPerWeek: weeklyBuckets,
+    weeklyGoalProgress: {
+      currentWeekStart: currentWeekMonday,
+      problemsThisWeek,
+      weeklyProblemsGoal,
+      applicationsThisWeek,
+      weeklyApplicationsGoal,
+    },
+  };
+}
+
+function computeDsaInsights(problems, onDate, options = {}) {
+  return {
+    ...computeStreaksAndHeatmap(problems, onDate),
+    ...computeTopicAndWeeklyStats(problems, onDate, options),
+  };
 }
 
 module.exports = {
   computeStreaksAndHeatmap,
+  computeTopicAndWeeklyStats,
   computeDsaInsights,
 };
