@@ -11,6 +11,7 @@ const authRoutes = require('./routes/auth');
 const accountRoutes = require('./routes/account');
 const applicationRoutes = require('./routes/applications');
 const dsaRoutes = require('./routes/dsa');
+const resumeRoutes = require('./routes/resumes');
 
 /**
  * Create and configure the LaunchPad Express application.
@@ -38,6 +39,10 @@ function createApp(options = {}) {
       },
     })
   );
+  // Allow larger JSON payloads on resumes (30k chars) and applications (20k JD)
+  // while keeping the strict 10kb limit on auth and all other routes.
+  app.use('/api/resumes', express.json({ limit: '100kb' }));
+  app.use('/api/applications', express.json({ limit: '100kb' }));
   app.use(express.json({ limit: '10kb' }));
   app.use(cookieParser());
 
@@ -56,6 +61,7 @@ function createApp(options = {}) {
   app.use('/api', accountRoutes);
   app.use('/api/applications', applicationRoutes);
   app.use('/api/dsa', dsaRoutes);
+  app.use('/api/resumes', resumeRoutes);
 
   if (process.env.NODE_ENV === 'production') {
     const clientDistDir = path.resolve(__dirname, '../../client/dist');
