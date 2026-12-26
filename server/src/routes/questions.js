@@ -5,17 +5,66 @@ const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { escapeRegex } = require('../utils/regex');
 const { assertQuestionLimit } = require('../utils/limits');
-const { todayUtcDateString } = require('../utils/dateStrings');
+const { todayUtcDateString, diffDays } = require('../utils/dateStrings');
+const { applyReviewGrade, previewIntervals } = require('../utils/srs');
 const { idParamSchema } = require('../schemas/common');
+const { onDateQuerySchema } = require('../schemas/dsa');
 const {
   createQuestionSchema,
   updateQuestionSchema,
   listQuestionsQuerySchema,
+  reviewQuestionSchema,
 } = require('../schemas/prep');
 
 const router = express.Router();
 
 router.use(requireAuth);
+
+const DIFFICULTY_RANK = {
+  hard: 3,
+  medium: 2,
+  easy: 1,
+};
+
+router.get('/due', validate({ query: onDateQuerySchema }), async (req, res, next) => {
+  try {
+    const onDate = req.query.on || todayUtcDateString();
+    const docs = await Question.find({
+      userId: req.user._id,
+      'review.nextReviewOn': { $lte: onDate },
+    }).lean();
+
+    const enriched = docs.map((doc) => {
+      const daysOverdue = diffDays(onDate, doc.review.nextReviewOn);
+      const { __v, ...cleanQuestion } = doc;
+      return {
+        question: cleanQuestion,
+        daysOverdue,
+        intervals: previewIntervals(doc),
+      };
+    });
+
+    enriched.sort((a, b) => {
+      if (b.daysOverdue !== a.daysOverdue) return b.daysOverdue - a.daysOverdue;
+      const rankA = DIFFICULTY_RANK[a.question.difficulty] || 2;
+      const rankB = DIFFICULTY_RANK[b.question.difficulty] || 2;
+      if (rankB !== rankA) return rankB - rankA;
+      return String(a.question.text).localeCompare(String(b.question.text));
+    });
+
+    const dueCount = enriched.length;
+    const overdueCount = enriched.filter((item) => item.daysOverdue > 0).length;
+
+    res.status(200).json({
+      on: onDate,
+      dueCount,
+      overdueCount,
+      items: enriched.slice(0, 50),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
 
 const SORT_FIELD_MAP = {
   updated: 'updatedAt',
@@ -193,5 +242,41 @@ router.delete('/:id', validate({ params: idParamSchema }), async (req, res, next
     return next(err);
   }
 });
+
+router.post(
+  '/:id/review',
+  validate({ params: idParamSchema, body: reviewQuestionSchema }),
+  async (req, res, next) => {
+    try {
+      const question = await Question.findOne({
+        _id: req.params.id,
+        userId: req.user._id,
+      });
+
+      if (!question) {
+        throw new AppError(404, 'NOT_FOUND', 'Question not found');
+      }
+
+      const onDate = req.body.on || todayUtcDateString();
+      const { nextReview, historyEntry, intervalDays } = applyReviewGrade(
+        question.review,
+        req.body.grade,
+        onDate
+      );
+
+      question.review = nextReview;
+      question.lastPracticedOn = onDate;
+      question.practiceHistory.push(historyEntry);
+      if (question.practiceHistory.length > 100) {
+        question.practiceHistory = question.practiceHistory.slice(-100);
+      }
+
+      await question.save();
+      res.status(200).json({ question: question.toJSON(), intervalDays });
+    } catch (err) {
+      return next(err);
+    }
+  }
+);
 
 module.exports = router;
