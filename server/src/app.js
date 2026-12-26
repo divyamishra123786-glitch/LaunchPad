@@ -6,6 +6,7 @@ const cookieParser = require('cookie-parser');
 const mongoose = require('mongoose');
 const { parseTrustProxy } = require('./config');
 const { csrfProtection } = require('./middleware/csrf');
+const { requestLogger } = require('./middleware/requestLogger');
 const { notFoundHandler, errorHandler } = require('./middleware/errors');
 const authRoutes = require('./routes/auth');
 const accountRoutes = require('./routes/account');
@@ -28,6 +29,7 @@ function createApp(options = {}) {
       ? options.trustProxy
       : parseTrustProxy(process.env.TRUST_PROXY);
   app.set('trust proxy', trustProxy);
+  app.use(requestLogger);
 
   app.use(
     helmet({

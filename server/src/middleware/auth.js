@@ -6,6 +6,9 @@ const {
   verifyAuthToken,
   clearAuthCookie,
 } = require('../utils/cookies');
+const { createUserWriteLimiter } = require('./rateLimit');
+
+const userWriteLimiter = createUserWriteLimiter(120);
 
 /**
  * Authenticate the current request via the httpOnly JWT cookie.
@@ -44,7 +47,7 @@ async function requireAuth(req, res, next) {
     }
 
     req.user = user;
-    return next();
+    return userWriteLimiter(req, res, next);
   } catch (err) {
     return next(err);
   }
