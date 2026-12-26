@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
+import { buildBookmarkletCode } from '../lib/capture';
 import * as authApi from '../api/auth';
 
 export default function Settings() {
@@ -24,6 +25,25 @@ export default function Settings() {
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const deleteDialogRef = useRef(null);
+
+  const bookmarkletCode = (() => {
+    try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
+      return buildBookmarkletCode(origin);
+    } catch {
+      return '';
+    }
+  })();
+
+  async function handleCopyBookmarklet() {
+    if (!bookmarkletCode) return;
+    try {
+      await navigator.clipboard.writeText(bookmarkletCode);
+      addToast({ message: 'Bookmarklet code copied to clipboard.' });
+    } catch {
+      addToast({ type: 'error', message: 'Copy failed. Select and copy the code manually.' });
+    }
+  }
 
   useEffect(() => {
     setWeeklyApplications(String(user?.goals?.weeklyApplications ?? 0));
@@ -212,6 +232,35 @@ export default function Settings() {
             </button>
           </div>
         </form>
+      </section>
+
+      <section className="settings-section">
+        <h2>Job page quick-capture bookmarklet</h2>
+        <p style={{ color: 'var(--ink-secondary)', marginTop: 0 }}>
+          Save any job posting to your Wishlist in one click. No cross-site API calls or tokens
+          are used—the bookmarklet simply opens LaunchPad at <code>/capture</code> with the page
+          title, URL, and selected text.
+        </p>
+        <div className="field" style={{ marginBottom: '10px' }}>
+          <label htmlFor="bookmarklet-code">Bookmarklet code</label>
+          <textarea
+            id="bookmarklet-code"
+            readOnly
+            rows={3}
+            className="mono"
+            style={{ fontSize: '12px' }}
+            value={bookmarkletCode}
+          />
+        </div>
+        <button type="button" className="btn" onClick={handleCopyBookmarklet}>
+          Copy code
+        </button>
+        <ol style={{ marginTop: '12px', paddingLeft: '18px', color: 'var(--ink-secondary)', fontSize: '14px' }}>
+          <li>Click Copy code above.</li>
+          <li>Create a new bookmark in your browser’s bookmarks bar and name it “Save to LaunchPad”.</li>
+          <li>Paste the copied code into the bookmark’s URL / Location field and save.</li>
+          <li>On any job posting, optionally highlight the description and click the bookmark.</li>
+        </ol>
       </section>
 
       <section className="settings-section">
