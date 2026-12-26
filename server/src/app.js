@@ -13,6 +13,7 @@ const applicationRoutes = require('./routes/applications');
 const dsaRoutes = require('./routes/dsa');
 const resumeRoutes = require('./routes/resumes');
 const questionRoutes = require('./routes/questions');
+const storyRoutes = require('./routes/stories');
 
 /**
  * Create and configure the LaunchPad Express application.
@@ -44,6 +45,7 @@ function createApp(options = {}) {
   // while keeping the strict 10kb limit on auth and all other routes.
   app.use('/api/resumes', express.json({ limit: '100kb' }));
   app.use('/api/applications', express.json({ limit: '100kb' }));
+  app.use('/api/stories', express.json({ limit: '32kb' }));
   app.use(express.json({ limit: '10kb' }));
   app.use(cookieParser());
 
@@ -64,6 +66,7 @@ function createApp(options = {}) {
   app.use('/api/dsa', dsaRoutes);
   app.use('/api/resumes', resumeRoutes);
   app.use('/api/questions', questionRoutes);
+  app.use('/api/stories', storyRoutes);
 
   if (process.env.NODE_ENV === 'production') {
     const clientDistDir = path.resolve(__dirname, '../../client/dist');

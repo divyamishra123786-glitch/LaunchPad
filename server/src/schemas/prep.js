@@ -4,6 +4,8 @@ const {
   QUESTION_DIFFICULTIES,
   GRADES,
 } = require('../models/Question');
+const { COMPETENCIES } = require('../models/Story');
+const { objectIdSchema } = require('./common');
 const { clientOnDateSchema } = require('./dsa');
 
 const prepTagSchema = z
@@ -83,9 +85,62 @@ const reviewQuestionSchema = z
   })
   .strict();
 
+const createStorySchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, 'Title is required')
+      .max(80, 'Title must be at most 80 characters'),
+    situation: z.string().trim().max(1500, 'Situation must be at most 1500 characters').optional(),
+    task: z.string().trim().max(1500, 'Task must be at most 1500 characters').optional(),
+    action: z.string().trim().max(1500, 'Action must be at most 1500 characters').optional(),
+    result: z.string().trim().max(1500, 'Result must be at most 1500 characters').optional(),
+    competencies: z
+      .array(z.enum(COMPETENCIES))
+      .max(COMPETENCIES.length)
+      .transform((arr) => [...new Set(arr)])
+      .optional(),
+    project: z.string().trim().max(80, 'Project must be at most 80 characters').optional(),
+    linkedQuestionIds: z
+      .array(objectIdSchema)
+      .max(10, 'At most 10 linked questions are allowed')
+      .transform((arr) => [...new Set(arr)])
+      .optional(),
+  })
+  .strict();
+
+const updateStorySchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, 'Title cannot be empty')
+      .max(80, 'Title must be at most 80 characters')
+      .optional(),
+    situation: z.string().trim().max(1500).nullable().optional(),
+    task: z.string().trim().max(1500).nullable().optional(),
+    action: z.string().trim().max(1500).nullable().optional(),
+    result: z.string().trim().max(1500).nullable().optional(),
+    competencies: z
+      .array(z.enum(COMPETENCIES))
+      .max(COMPETENCIES.length)
+      .transform((arr) => [...new Set(arr)])
+      .optional(),
+    project: z.string().trim().max(80).nullable().optional(),
+    linkedQuestionIds: z
+      .array(objectIdSchema)
+      .max(10, 'At most 10 linked questions are allowed')
+      .transform((arr) => [...new Set(arr)])
+      .optional(),
+  })
+  .strict();
+
 module.exports = {
   createQuestionSchema,
   updateQuestionSchema,
   listQuestionsQuerySchema,
   reviewQuestionSchema,
+  createStorySchema,
+  updateStorySchema,
 };
