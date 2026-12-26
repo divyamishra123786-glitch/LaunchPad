@@ -15,6 +15,7 @@ const resumeRoutes = require('./routes/resumes');
 const questionRoutes = require('./routes/questions');
 const storyRoutes = require('./routes/stories');
 const mockRoundRoutes = require('./routes/mockRounds');
+const calendarRoutes = require('./routes/calendar');
 
 /**
  * Create and configure the LaunchPad Express application.
@@ -70,6 +71,7 @@ function createApp(options = {}) {
   app.use('/api/questions', questionRoutes);
   app.use('/api/stories', storyRoutes);
   app.use('/api/mock-rounds', mockRoundRoutes);
+  app.use('/api/calendar', calendarRoutes);
 
   if (process.env.NODE_ENV === 'production') {
     const clientDistDir = path.resolve(__dirname, '../../client/dist');
