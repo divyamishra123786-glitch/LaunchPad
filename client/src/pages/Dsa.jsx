@@ -4,6 +4,7 @@ import { useToast } from '../context/ToastContext';
 import { readPref, writePref } from '../lib/storage';
 import QuickLog from '../components/QuickLog';
 import DsaTodayTab from '../components/DsaTodayTab';
+import DsaProblemsTab from '../components/DsaProblemsTab';
 
 const TABS = [
   { id: 'today', label: 'Today' },
@@ -79,14 +80,14 @@ export default function Dsa({ quickLogRef, problemsSlot, insightsSlot }) {
             onOpenProblem={handleOpenExisting}
           />
         )}
-        {activeTab === 'problems' &&
-          problemsSlot &&
-          problemsSlot({
-            refreshSignal,
-            bumpRefresh,
-            selectedProblemId,
-            setSelectedProblemId,
-          })}
+        {activeTab === 'problems' && (
+          <DsaProblemsTab
+            refreshSignal={refreshSignal}
+            bumpRefresh={bumpRefresh}
+            selectedProblemId={selectedProblemId}
+            setSelectedProblemId={setSelectedProblemId}
+          />
+        )}
         {activeTab === 'insights' && insightsSlot && insightsSlot({ refreshSignal })}
       </div>
     </div>
