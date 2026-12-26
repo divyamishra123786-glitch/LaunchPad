@@ -11,6 +11,7 @@
     "test": "node --test server/tests/*.test.js",
     "test:client": "npm --prefix client test",
     "test:all": "npm test && npm --prefix client test",
+    "size": "node server/scripts/checkSize.js",
     "seed": "node server/scripts/seed.js"
   },
   "keywords": [
