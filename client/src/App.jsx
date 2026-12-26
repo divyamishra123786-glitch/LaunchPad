@@ -33,6 +33,7 @@ import Dsa from './pages/Dsa';
 import Resumes from './pages/Resumes';
 import Prep from './pages/Prep';
 import Calendar from './pages/Calendar';
+import WeeklyReview from './pages/WeeklyReview';
 import Capture from './pages/Capture';
 import Settings from './pages/Settings';
 import Login from './pages/Login';
@@ -317,6 +318,7 @@ function AuthenticatedWorkspace() {
             path="/calendar"
             element={<Calendar onOpenApplicationId={(id) => setSelectedAppId(id)} />}
           />
+          <Route path="/review" element={<WeeklyReview />} />
           <Route
             path="/capture"
             element={<Capture onCreated={upsertLocal} />}

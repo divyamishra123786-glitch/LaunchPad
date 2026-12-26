@@ -59,6 +59,12 @@ export default function TopBar({
               Calendar
             </NavLink>
             <NavLink
+              to="/review"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              Review
+            </NavLink>
+            <NavLink
               to="/settings"
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >
