@@ -2,9 +2,11 @@ import { useEffect, useRef } from 'react';
 
 const SHORTCUTS = [
   { key: '/ or n', description: 'Focus quick add bar' },
+  { key: 'p', description: 'Open DSA quick log' },
   { key: 'b', description: 'Go to Board' },
   { key: 'l', description: 'Go to List' },
   { key: 'd', description: 'Go to Dashboard' },
+  { key: '1 – 4', description: 'Grade DSA review (Again, Hard, Good, Easy)' },
   { key: 'Alt + Left / Right', description: 'Move focused card to neighbouring column' },
   { key: '?', description: 'Open keyboard shortcuts' },
   { key: 'Esc', description: 'Close open dialog or sheet' },

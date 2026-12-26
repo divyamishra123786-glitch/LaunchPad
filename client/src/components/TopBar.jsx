@@ -35,6 +35,12 @@ export default function TopBar({
               Dashboard
             </NavLink>
             <NavLink
+              to="/dsa"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              DSA
+            </NavLink>
+            <NavLink
               to="/settings"
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >
@@ -107,6 +113,12 @@ export default function TopBar({
           className={({ isActive }) => `mobile-nav-link ${isActive ? 'active' : ''}`}
         >
           Dashboard
+        </NavLink>
+        <NavLink
+          to="/dsa"
+          className={({ isActive }) => `mobile-nav-link ${isActive ? 'active' : ''}`}
+        >
+          DSA
         </NavLink>
         <NavLink
           to="/settings"

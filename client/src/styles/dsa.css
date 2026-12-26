@@ -1,0 +1,193 @@
+/* DSA Tracker: Swiss utility layout */
+
+.dsa-tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--rule-main);
+  margin-bottom: 20px;
+}
+
+.dsa-tab {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.dsa-tab:hover {
+  color: var(--ink);
+}
+
+.dsa-tab[aria-selected='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--signal);
+}
+
+/* Quick log bar */
+.quicklog-wrapper {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.quicklog-form {
+  display: flex;
+  gap: 8px;
+}
+
+.quicklog-input {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--bg);
+  border: 1px solid var(--rule-main);
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+.quicklog-preview {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule-inner);
+  border-radius: var(--radius);
+  background: var(--hover-fill);
+  font-size: 12px;
+}
+
+.quicklog-parsed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Today revision session */
+.session-card {
+  border-top: 2px solid var(--rule-main);
+  border-bottom: 1px solid var(--rule-main);
+  padding: 24px 0;
+  margin-bottom: 24px;
+}
+
+.session-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.session-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.session-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.session-notes-box {
+  margin: 14px 0 18px;
+  padding: 14px;
+  border: 1px solid var(--rule-inner);
+  border-radius: var(--radius);
+  background: var(--hover-fill);
+}
+
+.grade-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.grade-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule-main);
+  border-radius: var(--radius);
+  background: var(--bg);
+  cursor: pointer;
+  text-align: left;
+}
+
+.grade-btn:hover:not(:disabled) {
+  background: var(--hover-fill);
+}
+
+.grade-btn.is-again {
+  border-color: var(--signal);
+}
+
+.grade-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.grade-interval {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+/* Goal progress line */
+.goal-bar-track {
+  width: 100%;
+  height: 8px;
+  background: var(--hover-fill);
+  border: 1px solid var(--rule-inner);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.goal-bar-fill {
+  height: 100%;
+  background: var(--ink);
+  transition: width 250ms ease-out;
+}
+
+.goal-bar-fill.is-complete {
+  background: var(--signal);
+}
+
+/* Heatmap */
+.heatmap-section {
+  border-top: 1px solid var(--rule-main);
+  padding-top: 16px;
+  margin-bottom: 28px;
+}
+
+.heatmap-scroll {
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.heatmap-tooltip {
+  min-height: 20px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.weak-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border: 1px solid var(--signal);
+  color: var(--signal-text);
+  border-radius: var(--radius);
+}
