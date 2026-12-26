@@ -38,6 +38,11 @@ async function requireAuth(req, res, next) {
       throw new AppError(401, 'UNAUTHENTICATED', 'Account no longer exists');
     }
 
+    if ((payload.tv ?? 0) !== (user.tokenVersion ?? 0)) {
+      clearAuthCookie(res);
+      throw new AppError(401, 'UNAUTHENTICATED', 'Session has been revoked');
+    }
+
     req.user = user;
     return next();
   } catch (err) {

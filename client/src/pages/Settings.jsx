@@ -31,6 +31,12 @@ export default function Settings() {
   const [deleting, setDeleting] = useState(false);
   const deleteDialogRef = useRef(null);
 
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [loggingOutAll, setLoggingOutAll] = useState(false);
+
   const bookmarkletCode = (() => {
     try {
       const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
@@ -440,6 +446,87 @@ export default function Settings() {
           in localStorage; only UI preferences (theme, tab, and list filters) are saved locally in
           your browser.
         </p>
+      </section>
+
+      <section className="settings-section" aria-labelledby="settings-security-heading">
+        <h2 id="settings-security-heading">Security</h2>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setPasswordError('');
+            setChangingPassword(true);
+            try {
+              await authApi.changePassword({ currentPassword, newPassword });
+              setCurrentPassword('');
+              setNewPassword('');
+              addToast('Password changed and older sessions revoked');
+            } catch (err) {
+              setPasswordError(err.message || 'Could not change password');
+            } finally {
+              setChangingPassword(false);
+            }
+          }}
+          style={{ display: 'grid', gap: '12px', maxWidth: '360px', marginBottom: '20px' }}
+          noValidate
+        >
+          {passwordError && (
+            <div className="inline-alert inline-alert-error" role="alert">
+              {passwordError}
+            </div>
+          )}
+          <div className="field">
+            <label htmlFor="settings-current-pw">Current password</label>
+            <input
+              id="settings-current-pw"
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="settings-new-pw">New password (10+ chars, letter &amp; number)</label>
+            <input
+              id="settings-new-pw"
+              type="password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <button type="submit" className="btn btn-primary" disabled={changingPassword}>
+              {changingPassword ? 'Updating...' : 'Change password'}
+            </button>
+          </div>
+        </form>
+
+        <div>
+          <button
+            type="button"
+            className="btn"
+            disabled={loggingOutAll}
+            onClick={async () => {
+              setLoggingOutAll(true);
+              try {
+                await authApi.logoutAll();
+                setUser(null);
+                addToast('Logged out from all devices');
+              } catch (err) {
+                addToast(err.message || 'Failed to log out everywhere', 'error');
+              } finally {
+                setLoggingOutAll(false);
+              }
+            }}
+          >
+            {loggingOutAll ? 'Signing out...' : 'Log out everywhere'}
+          </button>
+          <p className="muted" style={{ marginTop: '6px', fontSize: '0.85rem' }}>
+            Revokes all active sessions across browsers. Note: LaunchPad does not send email-based password resets.
+          </p>
+        </div>
       </section>
 
       <section className="settings-section">

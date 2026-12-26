@@ -42,6 +42,21 @@ const deleteAccountSchema = z
   })
   .strict();
 
+const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1, 'Current password is required')
+      .max(128, 'Password must be at most 128 characters'),
+    newPassword: z
+      .string()
+      .min(10, 'New password must be at least 10 characters')
+      .max(128, 'New password must be at most 128 characters')
+      .regex(/[a-zA-Z]/, 'New password must contain at least one letter')
+      .regex(/[0-9]/, 'New password must contain at least one number'),
+  })
+  .strict();
+
 const updateGoalsSchema = z
   .object({
     weeklyApplications: z.coerce.number().int().min(0).max(100).optional(),
@@ -72,6 +87,7 @@ module.exports = {
   signupSchema,
   loginSchema,
   deleteAccountSchema,
+  changePasswordSchema,
   updateGoalsSchema,
   jsonImportSchema,
 };

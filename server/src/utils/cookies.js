@@ -11,8 +11,8 @@ function getJwtSecret() {
   return secret;
 }
 
-function signAuthToken(userId) {
-  return jwt.sign({ sub: String(userId) }, getJwtSecret(), {
+function signAuthToken(userId, tokenVersion = 0) {
+  return jwt.sign({ sub: String(userId), tv: tokenVersion }, getJwtSecret(), {
     expiresIn: '7d',
   });
 }

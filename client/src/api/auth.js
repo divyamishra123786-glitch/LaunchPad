@@ -53,3 +53,16 @@ export function importUserData({ mode, data }) {
     body: { mode, data },
   });
 }
+
+export function changePassword({ currentPassword, newPassword }) {
+  return apiRequest('/api/auth/change-password', {
+    method: 'POST',
+    body: { currentPassword, newPassword },
+  });
+}
+
+export function logoutAll() {
+  return apiRequest('/api/auth/logout-all', {
+    method: 'POST',
+  });
+}
