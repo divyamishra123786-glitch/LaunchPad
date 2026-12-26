@@ -5,6 +5,7 @@ import * as dsaApi from '../api/dsa';
 import { localTodayDateString } from '../lib/dateStrings';
 import { DashboardSkeleton } from '../components/Skeletons';
 import EmptyState from '../components/EmptyState';
+import OnboardingChecklist from '../components/OnboardingChecklist';
 
 export default function Dashboard({
   onOpenCard,
@@ -115,6 +116,11 @@ export default function Dashboard({
       <header className="page-header">
         <h1 className="page-title">Dashboard</h1>
       </header>
+
+      <OnboardingChecklist
+        totalApplications={stats.total || 0}
+        onOpenAddModal={onOpenAddModal}
+      />
 
       <section className="stats-strip" aria-label="Key metrics">
         <div className="stat-cell">
