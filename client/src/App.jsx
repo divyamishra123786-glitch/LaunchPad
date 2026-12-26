@@ -16,6 +16,7 @@ import WeeklyChart from './components/WeeklyChart';
 import Toasts from './components/Toasts';
 import ShortcutsDialog from './components/ShortcutsDialog';
 import StatusNoteDialog from './components/StatusNoteDialog';
+import CommandPalette from './components/CommandPalette';
 import { useHotkeys } from './hooks/useHotkeys';
 import { useApplications } from './hooks/useApplications';
 import { useLiveRegion } from './hooks/useLiveRegion';
@@ -374,6 +375,15 @@ function AuthenticatedWorkspace() {
         onCreate={handleQuickCreate}
       />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <CommandPalette
+        onOpenAddModal={() => setAddModalOpen(true)}
+        onFocusQuickAdd={() => quickAddRef.current?.focus()}
+        onFocusQuickLog={() => {
+          navigate('/dsa');
+          setTimeout(() => quickLogRef.current?.focus(), 0);
+        }}
+        onOpenApplicationId={(id) => setSelectedAppId(id)}
+      />
       {mobileQuickAddOpen && (
         <dialog
           open
