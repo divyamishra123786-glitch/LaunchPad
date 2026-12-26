@@ -156,6 +156,7 @@ router.get('/upcoming', validate({ query: upcomingQuerySchema }), async (req, re
       $or: [
         { deadline: { $gte: now, $lte: horizon } },
         { nextFollowUpAt: { $lte: horizon } },
+        { 'rounds.scheduledAt': { $gte: now, $lte: horizon } },
       ],
     });
 
@@ -192,6 +193,30 @@ router.get('/upcoming', validate({ query: upcomingQuerySchema }), async (req, re
             daysLeft,
             overdue,
           });
+        }
+      }
+
+      if (Array.isArray(appDoc.rounds)) {
+        for (const round of appDoc.rounds) {
+          if (!round.scheduledAt) continue;
+          const roundMs = round.scheduledAt.getTime();
+          if (roundMs >= nowMs && roundMs <= horizon.getTime()) {
+            const daysLeft = Math.ceil((roundMs - nowMs) / msPerDay);
+            items.push({
+              application: appJson,
+              reason: 'round',
+              dueAt: round.scheduledAt.toISOString(),
+              daysLeft,
+              overdue: false,
+              round: {
+                _id: String(round._id),
+                name: round.name,
+                kind: round.kind,
+                mode: round.mode,
+                outcome: round.outcome,
+              },
+            });
+          }
         }
       }
     }
